@@ -55,6 +55,8 @@ If the proxy runs in its own container or another host, substitute the reachable
 
 ## Deploy, back up, or roll back
 
+For an installation based on the original Unraid image, follow the [migration 014-017 upgrade runbook](docs/upgrade-017.md).
+
 GitHub Actions runs the source tests, builds the image, and smoke-tests the running container with a disposable database. A successful default-branch push to the private repo publishes `stable` and `sha-<full-commit-sha>` tags. After pushing, wait for **Actions → Test and publish TypeReady** to succeed and verify the package is private. In Unraid, open **Docker → Check for Updates** and apply the TypeReady update manually. Reopen the WebUI and confirm the installed app offers the new release.
 
 Before any database migration, back up PostgreSQL and record the currently deployed image tag. For the Compose example, run:
