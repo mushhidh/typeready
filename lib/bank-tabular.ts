@@ -2,7 +2,7 @@ import { parse } from 'csv-parse/sync';
 import { readSheet } from 'read-excel-file/node';
 import { getDocumentProxy } from 'unpdf';
 import { parseBank } from './prepware-format.mjs';
-import { validOptions } from './question-bank';
+import { optionIssue } from './question-bank';
 
 export const bankHeaders = ['Question ID', 'Aircraft types', 'System', 'Subtopic', 'Concept', 'Question type',
   'Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Option F', 'Option G', 'Option H', 'Correct answer', 'Explanation',
@@ -20,6 +20,7 @@ const difficulties: Record<string, number> = { easy: 2, medium: 3, hard: 4, expe
 const importanceLevels: Record<string, number> = { normal: 3, high: 4, critical: 5 };
 
 export type ImportQuestion = {
+  issue?: string;
   qid: string; variants: string[]; system: string; subtopic: string; concept: string; type: string;
   prompt: string; options: { text: string; correct: boolean }[]; explanation: string; reference: string;
   difficulty: number | null; importance: number;
@@ -35,7 +36,7 @@ export async function parseQuestionFile(file: File, fallbackVariant: string, fal
     if (new Set(headers).size !== headers.length || !['question id', 'system', 'question', 'correct answer'].every((label) => headers.includes(label))) {
       throw Error('Use the template headers, including Question ID, System, Question, and Correct answer.');
     }
-    return rows.filter((row) => row.some((value) => value !== null && value !== '')).map((row, index): ImportQuestion => {
+    return rows.filter((row) => row.some((value) => value !== null && value !== '')).map((row): ImportQuestion => {
       const get = (key: string) => String(row[headers.indexOf(key)] ?? '').trim();
       const qid = get('question id');
       const type = get('question type').toLowerCase().replace(/\s*\/\s*/g, '_').replace(/[- ]/g, '_') || 'single';
@@ -45,18 +46,19 @@ export async function parseQuestionFile(file: File, fallbackVariant: string, fal
         options[0].text ||= 'True';
         options[1].text ||= 'False';
       }
-      if (get('image') || type === 'image') throw Error('Row ' + (index + 2) + ': create image-based questions in the editor so the image can be attached.');
-      if (keys.some((key) => !/^[A-H]$/.test(key) || !options[key.charCodeAt(0) - 65].text)) {
-        throw Error('Row ' + (index + 2) + ': correct answer must identify a populated option.');
-      }
+      const hasImage = get('image') || type === 'image';
+      const invalidKey = keys.some((key) => !/^[A-H]$/.test(key) || !options[key.charCodeAt(0) - 65].text);
       const source = get('source');
       const revision = get('source revision');
       const rawPage = get('pdf page');
       const pdfFilename = get('pdf filename') || (/\.pdf$/i.test(source) ? source : '');
-      if (rawPage && !/^[1-9]\d{0,8}$/.test(rawPage)) throw Error('Row ' + (index + 2) + ': PDF page must be a positive whole number.');
+      const invalidPage = rawPage && !/^[1-9]\d{0,8}$/.test(rawPage);
       const rawDifficulty = get('difficulty').toLowerCase();
       const rawImportance = get('importance').toLowerCase();
       return {
+        issue: hasImage ? 'Create image-based questions in the editor so the image can be attached.'
+          : invalidKey ? 'Correct answer must identify a populated option from A to H.'
+          : invalidPage ? 'PDF page must be a positive whole number.' : undefined,
         qid, variants: get('aircraft types').split(/[;|]/).map((value) => value.trim()).filter(Boolean),
         system: get('system'), subtopic: get('subtopic'), concept: get('concept'), type,
         prompt: get('question'), options: options.filter(({ text }) => text), explanation: get('explanation'),
@@ -118,15 +120,22 @@ export function validateImportRows(questions: ImportQuestion[], policy: 'first' 
   const prompts = new Map<string, number>();
   const duplicates: DuplicateImportRecord[] = [];
   const kept = new Set<number>();
-  if (!questions.length || questions.length > 500) throw Error('Import between 1 and 500 questions per file.');
-  for (const [index, item] of questions.entries()) {
-    const normalized = item.prompt.toLowerCase().replace(/\s+/g, ' ');
-    if (!item.qid || item.qid.length > 100 || !normalized || item.prompt.length > 2000 || !item.system || item.system.length > 120
-        || item.reference.length > 2000 || item.explanation.length > 6000 || !validOptions(item.type, item.options)) {
-      throw Error('Record ' + (index + 1) + ' (' + (item.qid || 'missing ID') + '): check the question, system and answer key.');
-    }
-  }
-  const entries = [...questions.entries()];
+  if (!questions.length) throw Error('No questions found in the file.');
+  const issues: string[] = [];
+  const entries = [...questions.entries()].filter(([index, item]) => {
+    const problems = [
+      item.issue,
+      (!item.qid || item.qid.length > 100) && 'Question ID must contain 1–100 characters.',
+      (!item.prompt.trim() || item.prompt.length > 2000) && 'Question must contain 1–2,000 characters.',
+      (!item.system.trim() || item.system.length > 120) && 'System must contain 1–120 characters.',
+      item.reference.length > 2000 && 'Reference exceeds 2,000 characters.',
+      item.explanation.length > 6000 && 'Explanation exceeds 6,000 characters.',
+      optionIssue(item.type, item.options),
+    ].filter(Boolean);
+    if (!problems.length) return true;
+    issues.push('Record ' + (index + 1) + ' (' + (item.qid.slice(0, 100) || 'missing ID') + ') — ' + problems.join(' '));
+    return false;
+  });
   if (policy === 'last') entries.reverse();
   for (const [index, item] of entries) {
     const key = item.qid.toLowerCase();
@@ -144,5 +153,5 @@ export function validateImportRows(questions: ImportQuestion[], policy: 'first' 
     prompts.set(prompt, index);
     kept.add(index);
   }
-  return { questions: questions.filter((_, index) => kept.has(index)), duplicates };
+  return { questions: questions.filter((_, index) => kept.has(index)), duplicates, issues };
 }

@@ -5,6 +5,10 @@ import { useActionState, useState } from 'react';
 import { reviewImport } from './actions';
 import type { ImportState } from './state';
 
+function bankName(file: File | null) {
+  return file ? file.name.replace(/\.(csv|xlsx|txt|pdf)$/i, '').trim().slice(0, 140) : '';
+}
+
 export default function ImportForm({ systems }: { systems: string[] }) {
   const [duplicates, setDuplicates] = useState('review');
   const [source, setSource] = useState('');
@@ -16,15 +20,23 @@ export default function ImportForm({ systems }: { systems: string[] }) {
       form.set('source', source);
       form.set('duplicates', duplicates);
       form.set('system', system);
-      return reviewImport(previous, form);
+      if (file && file.size > 20 * 1024 * 1024) return Promise.resolve({ message: 'Choose a file up to 20 MB.' });
+      return reviewImport({ fingerprint: previous.fingerprint }, form);
     },
     {},
   );
   return (
     <form action={submit} className="panel field-stack">
-      <label>Source name<input name="source" value={source} onChange={(event) => setSource(event.target.value)} required maxLength={140} /></label>
-      <label>Question bank file
-        <input name="file" type="file" accept=".csv,.xlsx,.txt,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+      <label>Question bank file (up to 20 MB)
+        <input name="file" type="file" accept=".csv,.xlsx,.txt,.pdf" onChange={(event) => {
+          const selected = event.target.files?.[0] ?? null;
+          if (!source.trim() || source === bankName(file)) setSource(bankName(selected));
+          setFile(selected);
+        }} />
+      </label>
+      <label>Question Bank Name
+        <input name="source" value={source} onChange={(event) => setSource(event.target.value)}
+          placeholder="Filled from the filename" required maxLength={140} />
       </label>
       <label>System for numbered PDFs<select name="system" value={system} onChange={(event) => setSystem(event.target.value)}><option value="">Choose if needed</option>
         {systems.map((name) => <option key={name}>{name}</option>)}</select></label>
@@ -35,7 +47,12 @@ export default function ImportForm({ systems }: { systems: string[] }) {
       </select></label>
       {file && <p>Selected file: {file.name}</p>}
       <button className="button" name="intent" value="preview" disabled={pending}>Preview import</button>
+      {pending && <p role="status">Processing your question bank…</p>}
       {state.message && <p role="status">{state.message}</p>}
+      {!!state.issues?.length && <section>
+        <h2>Records needing correction ({state.issues.length})</h2>
+        <ul className="missed-list">{state.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
+      </section>}
       {Boolean(state.imported) && <p><Link href="/questions?status=draft">Open imported drafts</Link> to review and publish them for Study Mode and offline downloads.</p>}
       {!!state.duplicates?.length && <div className="field-stack">
         <h2>Duplicate records ({state.duplicates.length})</h2>
@@ -52,7 +69,9 @@ export default function ImportForm({ systems }: { systems: string[] }) {
           {state.sample.map(({ qid, system, prompt }) => <li key={qid}><strong>{system} · QID {qid}</strong> {prompt}</li>)}
         </ul>
       )}
-      {state.fingerprint && <button className="button" name="intent" value="apply" disabled={pending}>Import as drafts</button>}
+      {state.fingerprint && <button className="button" name="intent" value={state.issues?.length ? 'apply-valid' : 'apply'} disabled={pending}>
+        {state.issues?.length ? 'Import valid drafts and skip ' + state.issues.length + ' invalid records' : 'Import as drafts'}
+      </button>}
     </form>
   );
 }

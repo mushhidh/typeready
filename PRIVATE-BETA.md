@@ -48,6 +48,11 @@ The Windows setup script applies `database/schema.sql` and then the numbered mig
 
 ## Study AI
 
+**Live testing is pending.** The VPN preview has no AI key or model configured.
+Once configured, test Question Studio with one authorized excerpt and verify
+that it creates a staff-review draft. Check Tutor answers for source attribution
+and for a clear response when the available material is insufficient.
+
 The Tutor and AI Question Studio are disabled unless the server has
 `TYPEREADY_ENABLE_STUDY_AI=1`, `OPENAI_API_KEY`, and `TYPEREADY_AI_MODEL`.
 Set these on the server process. The Tutor sends the learner's question and

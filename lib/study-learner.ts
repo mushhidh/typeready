@@ -25,7 +25,7 @@ export async function signedInLearner() {
   const token = (await cookies()).get(accountCookie)?.value;
   if (!token || !validToken.test(token)) return null;
   const login = await database().learner_logins.findFirst({
-    where: { token_hash: tokenHash(token), expires_at: { gt: new Date() } },
+    where: { token_hash: tokenHash(token), expires_at: { gt: new Date() }, learners: { is_suspended: false } },
     select: { learners: { select: { id: true, email: true, display_name: true, is_admin: true, recovery_hash: true } } },
   });
   return login?.learners ?? null;
@@ -39,7 +39,7 @@ export async function setAccountLogin(learnerId: bigint, verifiedPassword?: stri
   const token = randomBytes(32).toString('hex');
   const saved = await database().$transaction(async (tx) => {
     const [learner] = await tx.$queryRaw<{ password_hash: string | null }[]>`
-      SELECT password_hash FROM learners WHERE id = ${learnerId} FOR UPDATE
+      SELECT password_hash FROM learners WHERE id = ${learnerId} AND NOT is_suspended FOR UPDATE
     `;
     if (!learner || (verifiedPassword && verifiedPassword !== learner.password_hash)) return false;
     await tx.$executeRaw`

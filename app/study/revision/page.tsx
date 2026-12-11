@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { BookOpen, Brain, CalendarClock, Compass, SlidersHorizontal, Sparkles, Target } from 'lucide-react';
 import { selectedAircraft } from '../../../lib/aircraft';
-import { questionProgress } from '../../../lib/learning-progress';
+import { questionProgress, recentExamScores } from '../../../lib/learning-progress';
 import { learnerEmail } from '../../../lib/study-learner';
 import { knowledgeStatus, reviewPlan, revisionLimits, studyReadiness } from '../../../lib/adaptive-learning';
 import { database } from '../../../lib/database';
@@ -20,7 +20,7 @@ export default async function Revision() {
     }) : null,
   ]);
   const plan = reviewPlan(questions, settings.question_limit, settings.include_new);
-  const readiness = studyReadiness(questions);
+  const { score: readiness, attempted, minimum } = studyReadiness(questions, await recentExamScores(email, aircraft.id));
   const [week] = email ? await database().$queryRaw<{ current: number | null; previous: number | null }[]>`
     SELECT avg(a.is_correct::int) FILTER (WHERE a.answered_at >= now() - interval '7 days')::float8 AS current,
       avg(a.is_correct::int) FILTER (WHERE a.answered_at < now() - interval '7 days')::float8 AS previous
@@ -49,12 +49,12 @@ export default async function Revision() {
       <section className="revision-readiness" aria-label="Knowledge readiness">
         <div>
           <p className="eyebrow">Your knowledge readiness</p>
-          <h2>{readiness === null ? 'Build your study baseline' : change !== null && change > 0 ? 'Improving steadily' : 'Your study readiness'}</h2>
-          <p>{groups.length ? 'Focus on ' + groups.slice(0, 2).map((group) => group.system).join(' and ') + '.' : readiness === null ? 'Answer questions to build an individual knowledge profile.' : 'Your plan adapts as you answer more questions.'}</p>
+          <h2>{readiness === null ? 'Building baseline' : change !== null && change > 0 ? 'Improving steadily' : 'Your study readiness'}</h2>
+          <p>{!minimum ? 'No published questions.' : readiness === null ? `Answer ${minimum - attempted} more distinct questions to see your readiness score.` : groups.length ? 'Focus on ' + groups.slice(0, 2).map((group) => group.system).join(' and ') + '.' : 'Your plan adapts as you answer more questions.'}</p>
           {change !== null && <p className="revision-trend">{change > 0 ? '+' : ''}{change} points in answer accuracy vs. last week</p>}
         </div>
         <div className="revision-ring" style={{ '--percent': (readiness ?? 0) + '%' } as CSSProperties}>
-          <div><strong>{readiness === null ? '—' : readiness + '%'}</strong><small>Readiness</small></div>
+          <div><strong>{!minimum ? '—' : readiness === null ? `${attempted}/${minimum}` : readiness + '%'}</strong><small>{minimum && readiness === null ? 'Baseline' : 'Readiness'}</small></div>
         </div>
       </section>
       <div className="revision-stats">{stats.map(({ label, value, Icon, tone }) => <div key={label} data-revision-tone={tone}>
@@ -97,12 +97,13 @@ export default async function Revision() {
           {[24, 58, 92, 126, 160].map((y) => <line key={y} x1="30" y1={y} x2="380" y2={y} stroke="var(--theme-line)" />)}
           <path d="M30 24 C70 105 170 151 380 157" stroke="var(--theme-red)" strokeWidth="3" strokeDasharray="6 4" fill="none" />
           <path d="M30 24 L82 94 V24 L154 70 V24 L245 54 V24 L380 46" stroke="var(--theme-good)" strokeWidth="3" fill="none" />
-          {[82, 154, 245].map((x) => <circle key={x} cx={x} cy="24" r="4" fill="var(--theme-maroon)" />)}
+          {[82, 154, 245].map((x) => <circle key={x} cx={x} cy="24" r="4" fill="var(--theme-teal)" />)}
           <text x="30" y="180">Start</text><text x="345" y="180">Time</text>
         </svg>
         <p>Illustration only. Your question profile estimates retention from mastery and time since review.</p>
         <p>Successful spaced reviews use {reviewIntervals.join(', ')} day intervals. Guesses and unsure answers return the next day. Incorrect answers return later in a study session and are scheduled again soon.</p>
-        <p>Readiness combines answer accuracy, estimated retention, and question-bank coverage. It is a study estimate.</p>
+        <p>Readiness starts after 20 distinct questions, or the whole bank if smaller. Coverage contributes 30%, mastery 25%, accuracy 15%, estimated retention 15% and confident correct answers 5%. Unanswered questions earn no points.</p>
+        <p>The remaining 10% comes from correct answers across your last five completed exams. Until you complete an exam, this part earns zero points.</p>
       </details>
     </main>
   );

@@ -23,6 +23,7 @@ type QuestionHistory = {
   slowSeconds: number | null;
   daysSinceStudy: number | null;
   accuracy: number | null;
+  confidentAccuracy?: number | null;
   importance: number;
   streak: number;
   correctSessions: number;
@@ -32,6 +33,20 @@ type QuestionHistory = {
 };
 
 export type QuestionProgress = QuestionHistory & { recovery: ReturnType<typeof mistakeRecovery> };
+
+export async function recentExamScores(email: string | null, aircraftId: bigint) {
+  if (!email) return [];
+  const exams = await database().study_sessions.findMany({
+    where: { learners: { email }, aircraft_id: aircraftId, mode: 'exam', finished_at: { not: null },
+      exam_papers: { isNot: null }, question_ids: { isEmpty: false } },
+    select: { id: true, question_ids: true, _count: { select: { attempts: { where: { is_correct: true, is_retry: false } } } } },
+    orderBy: [{ finished_at: 'desc' }, { id: 'desc' }], take: 5,
+  });
+  return exams.map(exam => ({
+    id: exam.id, correct: exam._count.attempts, total: exam.question_ids.length,
+    percent: Math.round(exam._count.attempts / exam.question_ids.length * 100),
+  }));
+}
 
 export async function questionProgress(email: string | null, aircraftId: bigint) {
   await finalizeExpiredExams(email);
@@ -49,6 +64,8 @@ export async function questionProgress(email: string | null, aircraftId: bigint)
              avg(response_ms / 1000.0)::float8 AS slow_seconds,
              extract(epoch FROM clock_timestamp() - max(answered_at))::float8 / 86400 AS days_since_study,
              (avg(is_correct::int) FILTER (WHERE NOT is_retry))::float8 AS accuracy,
+             (avg((is_correct AND confidence = 'confident')::int)
+               FILTER (WHERE NOT is_retry AND confidence IS NOT NULL))::float8 AS confident_accuracy,
              max(answered_at) AS last_attempt,
              count(*) FILTER (WHERE NOT is_correct AND confidence = 'confident')::int AS confident_misses,
              count(DISTINCT session_id) FILTER (WHERE is_correct AND NOT is_retry AND confidence IS DISTINCT FROM 'guessing')::int AS correct_sessions,
@@ -74,6 +91,7 @@ export async function questionProgress(email: string | null, aircraftId: bigint)
            activity.slow_seconds AS "slowSeconds",
            activity.days_since_study AS "daysSinceStudy",
            activity.accuracy AS accuracy, q.revision_importance AS importance,
+           activity.confident_accuracy AS "confidentAccuracy",
            coalesce(r.correct_streak, 0)::int AS streak,
            coalesce(activity.correct_sessions, 0)::int AS "correctSessions",
            coalesce(activity.confident_misses, 0)::int AS "confidentMisses",

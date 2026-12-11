@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const mobile = process.env.TYPEREADY_VPN_PREVIEW === '1';
 const config: NextConfig = mobile ? { basePath: '/typeready', distDir: '.next-mobile' } : {};
 
+config.experimental = { serverActions: { bodySizeLimit: '22mb' } };
+
 config.headers = async () => [
   {
     source: '/sw.js',

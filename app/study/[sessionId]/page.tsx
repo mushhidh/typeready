@@ -6,6 +6,7 @@ import { storedContent } from '../../../lib/question-content';
 import { learnerEmail } from '../../../lib/study-learner';
 import { visibleQuestionDocuments } from '../../../lib/technical-documents';
 import QuestionImage from '../../questions/question-image';
+import ReportButton from '../report-button';
 import ReferenceLinks from '../../reference-links';
 import { sessionOptionOrder } from '../../../lib/study-experience';
 import { revisionQueue } from '../../../lib/adaptive-learning';
@@ -132,9 +133,13 @@ export default async function StudySession({ params, searchParams }: Props) {
   const knowledge = review && session.aircraft_id ? (await questionProgress(email, session.aircraft_id)).find((entry) => entry.questionId === questionId) : undefined;
   const questionSystem = session.subject_id ?? knowledge?.subjectId;
   const options = session.shuffle_answers ? sessionOptionOrder(storedOptions, sessionId) : storedOptions;
-  const [personal] = await db.$queryRaw<{ bookmarked: boolean; note: string }[]>`
-    SELECT bookmarked, note FROM question_personal
-    WHERE learner_id = ${session.learner_id} AND question_id = ${questionId}
+  const [personal] = await db.$queryRaw<{ bookmarked: boolean | null; note: string | null; reported: boolean }[]>`
+    SELECT p.bookmarked, p.note, EXISTS (
+      SELECT 1 FROM question_reports WHERE learner_id = ${session.learner_id}
+        AND question_id = ${questionId} AND resolved_at IS NULL
+    ) AS reported
+    FROM (SELECT 1) AS current_question
+    LEFT JOIN question_personal p ON p.learner_id = ${session.learner_id} AND p.question_id = ${questionId}
   `;
   const back = smart ? '/study/revision' : revision ? '/study/mistakes' : '/study';
   const previous = session.question_ids[position - 2];
@@ -162,7 +167,10 @@ export default async function StudySession({ params, searchParams }: Props) {
       <div className="study-screen-meta"><span>{retry ? 'Memory retry' : 'Question ' + position + ' of ' + total}</span><span>{Math.round(answered / total * 100)}% completed</span></div>
       <progress className="study-progress" value={answered} max={total} aria-label="Questions answered" />
       <p className="eyebrow">{session.study_focus || systemName}{difficulty ? ' · ' + (difficulty <= 2 ? 'Easy' : difficulty === 3 ? 'Medium' : 'Hard') : ' · Unrated'}</p>
-      <h1 className="study-prompt">{prompt}</h1>
+      <div className="prompt-with-report">
+        <h1 className="study-prompt">{prompt}</h1>
+        <ReportButton key={String(questionId)} session={String(sessionId)} question={String(questionId)} reported={personal.reported} />
+      </div>
       <QuestionImage id={questionId} />
       {review ? (
         <div>
@@ -215,7 +223,7 @@ export default async function StudySession({ params, searchParams }: Props) {
         <summary>Personal notes{personal?.note ? ' · saved' : ''}</summary>
         <form className="tools-form" action={saveQuestionPersonal}>
           {personalIds}
-          <label>Your note<textarea name="note" rows={4} maxLength={2000} defaultValue={personal?.note} /></label>
+          <label>Your note<textarea name="note" rows={4} maxLength={2000} defaultValue={personal.note ?? ''} /></label>
           <button className="button secondary-button">Save note</button>
         </form>
       </details>

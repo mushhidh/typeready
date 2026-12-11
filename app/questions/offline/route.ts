@@ -33,9 +33,9 @@ export async function GET(request: Request) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>TypeReady offline study</title>
 <style>
-body{margin:0;padding:1rem;font:1rem system-ui;color:#32312d;background:#fff9f5}
-main{max-width:42rem;margin:auto}label{display:block;background:#fff;border:1px solid #e8d9d1;border-radius:.65rem;margin:.45rem 0;padding:.65rem}
-button{font:inherit;padding:.6rem .8rem;margin:.25rem;border:1px solid #891820;border-radius:.55rem;background:#f5e6df;color:#891820}
+body{margin:0;padding:1rem;font:1rem system-ui;color:#24282c;background:#f7f7f5}
+main{max-width:42rem;margin:auto}label{display:block;background:#fff;border:1px solid #d8e1e3;border-radius:.65rem;margin:.45rem 0;padding:.65rem}
+button{font:inherit;padding:.6rem .8rem;margin:.25rem;border:1px solid #0f5c63;border-radius:.55rem;background:#e2f3f7;color:#0f5c63}
 img{max-width:100%;max-height:24rem}output{display:block;white-space:pre-wrap;margin:1rem 0}
 </style>
 <main>

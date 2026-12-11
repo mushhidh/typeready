@@ -1,6 +1,7 @@
 import type { DuplicateImportRecord } from '../../../lib/bank-tabular';
 
 export type ImportState = {
+  issues?: string[];
   message?: string;
   imported?: number;
   duplicates?: DuplicateImportRecord[];

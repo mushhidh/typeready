@@ -48,7 +48,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
   const learning = Math.max(0, attempted - mastered - needsAttention);
   const coverage = [
     { label: 'Mastered', count: mastered, color: 'var(--theme-good)' },
-    { label: 'Learning', count: learning, color: 'var(--theme-orange)' },
+    { label: 'Learning', count: learning, color: 'var(--theme-sky)' },
     { label: 'Needs attention', count: needsAttention, color: 'var(--theme-red)' },
     { label: 'Not attempted', count: total - attempted, color: 'var(--theme-line)' },
   ];

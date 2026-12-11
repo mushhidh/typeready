@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { appPath } from '../../../lib/app-path';
 import { register, signIn, signOut } from './actions';
 import { RecoverySettings } from './recovery-forms';
+import ReportLink from '../../admin/reports/report-link';
 
 const adminLinks = [
+  ['Registered Users', '/admin/users'],
   ['Question Bank', '/questions'],
   ['Add question', '/questions/new'],
   ['Technical review queue', '/questions?status=in_review'],
@@ -38,6 +40,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <section className="panel study-history" aria-labelledby="administration-heading">
               <h2 id="administration-heading">Administration</h2>
               <nav className="study-links" aria-label="Admin tools">
+                <ReportLink />
                 {adminLinks.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
                 <a href={appPath('/questions/export')}>Export Question Bank</a>
               </nav>

@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { selectedAircraft } from '../../../lib/aircraft';
 import SystemIllustration from './system-illustration';
 import { database } from '../../../lib/database';
-import { questionProgress } from '../../../lib/learning-progress';
+import { questionProgress, recentExamScores } from '../../../lib/learning-progress';
+import { studyReadiness } from '../../../lib/adaptive-learning';
 import { studyRecommendations } from '../../../lib/study-priority';
 import { guestEmail, signedInLearner } from '../../../lib/study-learner';
 
@@ -28,7 +29,7 @@ export default async function Readiness() {
   const email = learner?.email ?? await guestEmail();
   const questions = await questionProgress(email, aircraft.id);
   const db = database();
-  const [latest, recent, activities] = await Promise.all([
+  const [latest, scores, activities] = await Promise.all([
     email ? db.study_sessions.findFirst({
       where: { learners: { email }, aircraft_id: aircraft.id, question_ids: { isEmpty: false } },
       select: {
@@ -38,11 +39,7 @@ export default async function Readiness() {
       },
       orderBy: { id: 'desc' },
     }) : null,
-    email ? db.study_sessions.findMany({
-      where: { learners: { email }, aircraft_id: aircraft.id, mode: 'exam', finished_at: { not: null }, exam_papers: { isNot: null } },
-      select: { id: true, question_ids: true, _count: { select: { attempts: { where: { is_correct: true } } } } },
-      orderBy: { finished_at: 'desc' }, take: 5,
-    }) : [],
+    recentExamScores(email, aircraft.id),
     email ? db.$queryRaw<{ answered: number; days: string[]; today: string }[]>`
       SELECT count(*)::integer AS answered,
              coalesce(array_agg(DISTINCT to_char(a.answered_at AT TIME ZONE ${studyTimeZone}, 'YYYY-MM-DD')), ARRAY[]::text[]) AS days,
@@ -55,13 +52,9 @@ export default async function Readiness() {
   ]);
   const activity = activities[0];
   const streak = activity ? studyStreak(activity.days, activity.today) : 0;
-  const attempted = questions.filter(({ firstCorrect }) => firstCorrect !== null).length;
+  const { score: readiness, attempted, minimum } = studyReadiness(questions, scores);
   const missed = questions.filter(({ recovery }) => recovery.unresolved).length;
   const [weak] = studyRecommendations(questions);
-  const scores = recent.filter((exam) => exam.question_ids.length > 0).map((exam) => ({
-    id: exam.id, correct: exam._count.attempts, total: exam.question_ids.length,
-    percent: Math.round(exam._count.attempts / exam.question_ids.length * 100),
-  }));
   const latestSystems = scores.length ? await db.$queryRaw<{ name: string; total: number; correct: number }[]>`
     SELECT i.system_name AS name, count(*)::integer AS total,
            (count(*) FILTER (WHERE a.is_correct))::integer AS correct
@@ -70,10 +63,9 @@ export default async function Readiness() {
     WHERE i.session_id = ${scores[0].id}
     GROUP BY i.system_name ORDER BY i.system_name
   ` : [];
-  const firstPass = attempted ? Math.round(questions.filter(({ firstCorrect }) => firstCorrect).length / attempted * 100) : null;
-  const readiness = scores[0]?.percent ?? firstPass;
-  const readinessBasis = scores[0] ? `Latest exam · ${scores[0].correct} of ${scores[0].total} correct` :
-    firstPass === null ? 'Answer questions to see a readiness estimate' : `First-pass accuracy · ${attempted} questions attempted`;
+  const readinessBasis = !minimum ? 'No published questions' : readiness === null
+    ? `Building baseline · ${attempted} of ${minimum} distinct questions answered`
+    : `${attempted} of ${questions.length} questions attempted across the bank`;
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: studyTimeZone }).format());
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const ongoing = latest && !latest.finished_at;
@@ -139,7 +131,9 @@ export default async function Readiness() {
       <div className="dashboard-stats" aria-label="Study statistics">
         <Link className="dashboard-stat stat-readiness" href="/study/progress" title={readinessBasis}
           aria-label={`Readiness: ${readiness === null ? 'no estimate yet' : `${readiness}%`}. ${readinessBasis}`}>
-          <Target size={20} aria-hidden="true" /><strong>{readiness === null ? '—' : `${readiness}%`}</strong><span>Readiness</span>
+          <Target size={20} aria-hidden="true" />
+          <strong>{!minimum ? '—' : readiness === null ? `${attempted}/${minimum}` : `${readiness}%`}</strong>
+          <span>{minimum && readiness === null ? 'Building baseline' : 'Readiness'}</span>
         </Link>
         <Link className="dashboard-stat stat-answered" href="/study/progress">
           <BookOpen size={20} aria-hidden="true" /><strong>{countFormatter.format(activity?.answered ?? 0)}</strong><span>Answered</span>

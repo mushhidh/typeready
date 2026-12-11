@@ -38,10 +38,22 @@ export function reviewPlan(questions: QuestionProgress[], limit: number, include
     minutes: Math.ceil(entries.reduce((sum, item) => sum + Math.min(120, Math.max(10, item.slowSeconds ?? 30)), 0) / 60) };
 }
 
-export function studyReadiness(questions: QuestionProgress[]) {
-  const seen = questions.filter((question) => question.attempts > 0);
-  if (!seen.length) return null;
-  const accuracy = seen.reduce((sum, question) => sum + (question.accuracy ?? 0), 0) / seen.length;
-  const retained = seen.reduce((sum, question) => sum + (estimatedRetention(question) ?? 0), 0) / seen.length / 100;
-  return Math.round(100 * (accuracy * 0.45 + retained * 0.35 + seen.length / questions.length * 0.2));
+export function studyReadiness(questions: QuestionProgress[], exams: { correct: number; total: number }[]) {
+  const seen = questions.filter(question => question.accuracy !== null);
+  const minimum = Math.min(20, questions.length);
+  const attempted = seen.length;
+  if (!minimum || attempted < minimum) return { score: null, attempted, minimum };
+
+  // Unseen questions contribute no evidence, even after a perfect short exam.
+  const points = seen.reduce((sum, question) => sum + 30
+    + 25 * question.mastery
+    + 15 * (question.accuracy ?? 0)
+    + 15 * (estimatedRetention(question) ?? 0) / 100
+    + 5 * (question.confidentAccuracy ?? 0), 0);
+  const examTotal = exams.reduce((sum, exam) => sum + exam.total, 0);
+  const examCorrect = exams.reduce((sum, exam) => sum + exam.correct, 0);
+  const examPoints = examTotal ? 10 * examCorrect / examTotal : 0;
+  const percent = points / questions.length + examPoints;
+  const score = attempted < questions.length ? Math.min(99, Math.round(percent)) : Math.round(percent);
+  return { score, attempted, minimum };
 }

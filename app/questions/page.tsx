@@ -8,6 +8,7 @@ import { bulkDraftWhere, difficultyLabel, questionNumber, questionStatuses, ques
 import { importDeletionFingerprint, importedQuestions } from '../../lib/imported-questions';
 import { signedInLearner } from '../../lib/study-learner';
 import BulkPublish from './bulk-publish';
+import ReportLink from '../admin/reports/report-link';
 import DeleteImports from './delete-imports';
 import type { Prisma } from '../../generated/prisma/client';
 
@@ -73,6 +74,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
       {editor && <Link className="button" href={'/questions/new?aircraft=' + aircraft.id}>Add question</Link>}
     </header>
     {editor && <>
+      {admin && <ReportLink />}
       {filters.published && /^\d{1,9}$/.test(filters.published) && <p role="status">Published {filters.published} drafts.
         {filters.skipped && /^\d{1,9}$/.test(filters.skipped) && Number(filters.skipped) > 0 && ' ' + filters.skipped + ' stayed in draft because they need corrections.'}</p>}
       {filters.notice === 'drafts-changed' && <p role="status">The draft list changed. Check the updated count and confirm again.</p>}

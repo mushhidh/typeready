@@ -12,7 +12,13 @@ export const metadata: Metadata = {
   description: 'Aircraft technical study and exam preparation.',
 };
 
-export const viewport: Viewport = { themeColor: '#0f5c63' };
+export const viewport: Viewport = {
+  themeColor: '#0f5c63',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
