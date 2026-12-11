@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model aircraft_types {
+  id       BigInt     @id @default(autoincrement())
+  code     String     @unique
+  name     String
+  subjects subjects[]
+  family_id BigInt?
+  aircraft_families aircraft_families? @relation(fields: [family_id], references: [id], onDelete: NoAction)
+  study_sessions study_sessions[]
+  technical_document_aircraft technical_document_aircraft[]
+}
+
+model aircraft_manufacturers {
+  id BigInt @id @default(autoincrement())
+  name String @unique
+  aircraft_families aircraft_families[]
+}
+
+model aircraft_families {
+  id BigInt @id @default(autoincrement())
+  manufacturer_id BigInt
+  name String
+  aircraft_manufacturers aircraft_manufacturers @relation(fields: [manufacturer_id], references: [id], onDelete: NoAction)
+  aircraft_types aircraft_types[]
+
+  @@unique([manufacturer_id, name])
+}
+
+model question_applicability {
+  question_id BigInt
+  aircraft_id BigInt
+  subject_id BigInt
+  subtopic_id BigInt?
+  concept_id BigInt?
+  questions questions @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  subjects subjects @relation(fields: [aircraft_id, subject_id], references: [aircraft_id, id], onDelete: NoAction)
+  subject_subtopics subject_subtopics? @relation(fields: [subject_id, subtopic_id], references: [subject_id, id], onDelete: NoAction, map: "question_applicability_subtopic_fk")
+  knowledge_concepts knowledge_concepts? @relation(fields: [subtopic_id, concept_id], references: [subtopic_id, id], onDelete: NoAction, map: "question_applicability_concept_fk")
+  question_document_links question_document_links[]
+
+  @@id([question_id, aircraft_id])
+  @@index([aircraft_id, subject_id], map: "question_applicability_system_idx")
+  @@index([subtopic_id], map: "question_applicability_subtopic_idx")
+  @@index([concept_id], map: "question_applicability_concept_idx")
+}
+
+model technical_documents {
+  id BigInt @id @default(autoincrement())
+  title String
+  document_type String
+  revision String
+  effective_on DateTime? @db.Date
+  original_filename String
+  page_count Int
+  byte_length Int
+  sha256 String @unique
+  learner_access Boolean @default(false)
+  archived_at DateTime? @db.Timestamptz(6)
+  uploaded_at DateTime @default(now()) @db.Timestamptz(6)
+  technical_document_files technical_document_files?
+  technical_document_aircraft technical_document_aircraft[]
+
+  @@unique([title, document_type, revision])
+}
+
+model technical_document_files {
+  document_id BigInt @id
+  pdf Bytes
+  technical_documents technical_documents @relation(fields: [document_id], references: [id], onDelete: Cascade)
+}
+
+model technical_document_aircraft {
+  document_id BigInt
+  aircraft_id BigInt
+  technical_documents technical_documents @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  aircraft_types aircraft_types @relation(fields: [aircraft_id], references: [id], onDelete: NoAction)
+  question_document_links question_document_links[]
+
+  @@id([document_id, aircraft_id])
+  @@index([aircraft_id], map: "technical_document_aircraft_aircraft_idx")
+}
+
+model question_document_links {
+  id BigInt @id @default(autoincrement())
+  question_id BigInt
+  aircraft_id BigInt
+  document_id BigInt
+  pdf_page Int
+  kind String
+  label String @default("")
+  reference_text String @default("")
+  question_applicability question_applicability @relation(fields: [question_id, aircraft_id], references: [question_id, aircraft_id], onDelete: Cascade)
+  technical_document_aircraft technical_document_aircraft @relation(fields: [document_id, aircraft_id], references: [document_id, aircraft_id], onDelete: NoAction)
+
+  @@unique([question_id, aircraft_id, document_id, pdf_page, kind, reference_text])
+  @@index([document_id], map: "question_document_links_document_idx")
+}
+
+model subject_subtopics {
+  id BigInt @id @default(autoincrement())
+  subject_id BigInt
+  name String
+  subjects subjects @relation(fields: [subject_id], references: [id], onDelete: NoAction)
+  knowledge_concepts knowledge_concepts[]
+  question_applicability question_applicability[]
+
+  @@unique([subject_id, name])
+  @@unique([subject_id, id])
+}
+
+model knowledge_concepts {
+  id BigInt @id @default(autoincrement())
+  subtopic_id BigInt
+  name String
+  subject_subtopics subject_subtopics @relation(fields: [subtopic_id], references: [id], onDelete: NoAction)
+  question_applicability question_applicability[]
+
+  @@unique([subtopic_id, name])
+  @@unique([subtopic_id, id])
+}
+
+model answer_options {
+  id          BigInt     @id @default(autoincrement())
+  question_id BigInt
+  answer_text String
+  is_correct  Boolean    @default(false)
+  questions   questions  @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attempts    attempts[]
+  exam_items  exam_items[]
+
+  @@unique([question_id, id])
+}
+
+model attempts {
+  id             BigInt          @id @default(autoincrement())
+  session_id     BigInt
+  question_id    BigInt
+  option_id      BigInt?
+  is_correct     Boolean
+  answered_at    DateTime        @default(now()) @db.Timestamptz(6)
+  feedback_snapshot Json?
+  confidence String?
+  response_ms Int?
+  is_retry Boolean @default(false)
+  knowledge_version Int @default(0)
+  selected_options BigInt[] @default([])
+  questions      questions       @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  answer_options answer_options? @relation(fields: [question_id, option_id], references: [question_id, id], onDelete: NoAction, onUpdate: NoAction)
+  study_sessions study_sessions  @relation(fields: [session_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([session_id], map: "attempts_session")
+}
+
+model learners {
+  id             BigInt           @id @default(autoincrement())
+  email          String           @unique
+  display_name   String
+  password_hash  String?
+  is_admin       Boolean          @default(false)
+  recovery_hash  String?
+  learner_logins learner_logins[]
+  revision_state revision_state[]
+  study_sessions study_sessions[]
+}
+
+model learner_logins {
+  token_hash String @id
+  learner_id BigInt
+  expires_at DateTime @db.Timestamptz(6)
+  learners learners @relation(fields: [learner_id], references: [id], onDelete: Cascade)
+
+  @@index([learner_id], map: "learner_logins_learner_id")
+}
+
+model exam_papers {
+  session_id BigInt @id
+  deadline_at DateTime? @db.Timestamptz(6)
+  passing_score Int? @db.SmallInt
+  study_sessions study_sessions @relation(fields: [session_id], references: [id], onDelete: NoAction)
+  exam_items exam_items[]
+}
+
+model exam_items {
+  session_id BigInt
+  question_id BigInt
+  position Int
+  system_name String
+  content Json
+  option_id BigInt?
+  flagged Boolean @default(false)
+  selected_options BigInt[] @default([])
+  confidence String?
+  response_ms Int?
+  exam_papers exam_papers @relation(fields: [session_id], references: [session_id], onDelete: NoAction)
+  questions questions @relation(fields: [question_id], references: [id], onDelete: NoAction)
+  answer_options answer_options? @relation(fields: [question_id, option_id], references: [question_id, id], onDelete: NoAction)
+
+  @@id([session_id, position])
+  @@unique([session_id, question_id])
+}
+
+model question_versions {
+  id BigInt @id @default(autoincrement())
+  question_id BigInt
+  content Json
+  status String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  published_at DateTime? @db.Timestamptz(6)
+  questions questions @relation(fields: [question_id], references: [id], onDelete: NoAction)
+
+  @@index([question_id, id], map: "question_versions_question_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model questions {
+  id               BigInt           @id @default(autoincrement())
+  subject_id       BigInt
+  prompt           String
+  explanation      String?
+  source_reference String?
+  difficulty       Int?             @db.SmallInt
+  revision_importance Int @default(3) @db.SmallInt
+  question_type String @default("single")
+  knowledge_version Int @default(0)
+  status           String           @default("draft")
+  source_bank      String?
+  source_qid       String?
+  source_trusted   Boolean          @default(false)
+  subtopic         String?
+  content_version  Int              @default(0)
+  question_versions question_versions[]
+  exam_items       exam_items[]
+  question_applicability question_applicability[]
+  answer_options   answer_options[]
+  attempts         attempts[]
+  subjects         subjects         @relation(fields: [subject_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  revision_state   revision_state[]
+
+  @@unique([source_bank, source_qid], map: "questions_source_qid_key")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model revision_state {
+  last_advance_at DateTime? @db.Timestamptz(6)
+  learner_id     BigInt
+  question_id    BigInt
+  mastery        Decimal   @default(0) @db.Decimal(5, 4)
+  due_at         DateTime  @default(now()) @db.Timestamptz(6)
+  correct_streak Int       @default(0)
+  learners       learners  @relation(fields: [learner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  questions      questions @relation(fields: [question_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([learner_id, question_id])
+  @@index([learner_id, due_at], map: "revision_due")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model study_sessions {
+  id          BigInt     @id @default(autoincrement())
+  learner_id  BigInt
+  mode        String
+  started_at  DateTime   @default(now()) @db.Timestamptz(6)
+  finished_at DateTime?  @db.Timestamptz(6)
+  subject_id  BigInt?
+  question_ids BigInt[] @default([])
+  revision_kind String?
+  study_focus String?
+  shuffle_answers Boolean @default(false)
+  aircraft_id BigInt?
+  aircraft_types aircraft_types? @relation(fields: [aircraft_id], references: [id], onDelete: NoAction)
+  exam_papers exam_papers?
+  attempts    attempts[]
+  learners    learners   @relation(fields: [learner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subjects    subjects?  @relation(fields: [subject_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([learner_id, aircraft_id], map: "study_sessions_aircraft_learner_idx")
+}
+
+model subjects {
+  id             BigInt         @id @default(autoincrement())
+  aircraft_id    BigInt
+  name           String
+  questions      questions[]
+  question_applicability question_applicability[]
+  subject_subtopics subject_subtopics[]
+  study_sessions study_sessions[]
+  aircraft_types aircraft_types @relation(fields: [aircraft_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([aircraft_id, name])
+  @@unique([aircraft_id, id], map: "subjects_aircraft_and_id_key")
+}

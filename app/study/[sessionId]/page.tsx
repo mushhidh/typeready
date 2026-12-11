@@ -1,0 +1,224 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { parseId } from '../../../lib/atr';
+import { database } from '../../../lib/database';
+import { storedContent } from '../../../lib/question-content';
+import { learnerEmail } from '../../../lib/study-learner';
+import { visibleQuestionDocuments } from '../../../lib/technical-documents';
+import QuestionImage from '../../questions/question-image';
+import ReferenceLinks from '../../reference-links';
+import { sessionOptionOrder } from '../../../lib/study-experience';
+import { revisionQueue } from '../../../lib/adaptive-learning';
+import { questionProgress } from '../../../lib/learning-progress';
+import { KnowledgeProfile } from '../revision/knowledge-profile';
+import { ConfidenceChoices } from '../revision/confidence-choices';
+import { Bookmark, ChevronLeft } from 'lucide-react';
+import { saveQuestionPersonal, submitAnswer } from '../actions';
+
+type Props = {
+  params: Promise<{ sessionId: string }>;
+  searchParams: Promise<{ review?: string | string[]; attempt?: string }>;
+};
+
+export default async function StudySession({ params, searchParams }: Props) {
+  const sessionId = parseId((await params).sessionId);
+  const email = await learnerEmail();
+  if (sessionId === null || !email) notFound();
+
+  const db = database();
+  const session = await db.study_sessions.findFirst({
+    where: { id: sessionId, mode: { in: ['study', 'revision'] }, learners: { email } },
+    select: {
+      question_ids: true,
+      finished_at: true,
+      mode: true,
+      revision_kind: true,
+      study_focus: true,
+      shuffle_answers: true,
+      learner_id: true,
+      aircraft_id: true,
+      subject_id: true,
+      aircraft_types: { select: { name: true } },
+      subjects: { select: { name: true } },
+      attempts: {
+        orderBy: { id: 'asc' },
+        select: {
+          id: true,
+          is_retry: true,
+          question_id: true,
+          option_id: true,
+          selected_options: true,
+          is_correct: true,
+          feedback_snapshot: true,
+          confidence: true,
+          questions: { select: { prompt: true } },
+        },
+      },
+    },
+  });
+  if (!session || !session.question_ids.length) notFound();
+
+  const base = `/study/${sessionId}`;
+  const revision = session.mode === 'revision';
+  const systemName = session.subjects?.name ?? 'Mixed systems';
+  const studyHeading = [session.aircraft_types?.name, systemName, session.study_focus].filter(Boolean).join(' · ');
+  const smart = session.revision_kind === 'smart';
+  const total = session.question_ids.length;
+  const queue = revisionQueue(session.question_ids, session.attempts);
+  const answered = queue.answered;
+  const query = await searchParams;
+  const reviewId = parseId(query.review);
+  const attemptId = parseId(query.attempt);
+  const review = session.attempts.find((attempt) => attemptId ? attempt.id === attemptId : attempt.question_id === reviewId && !attempt.is_retry);
+  const questionId = review?.question_id ?? queue.next;
+  const retry = review?.is_retry ?? queue.isRetry;
+
+  if (!review && session.finished_at) {
+    const missed = session.attempts.filter((attempt) => !attempt.is_correct && !attempt.is_retry);
+    return (
+      <main className="shell bank">
+        <p className="eyebrow">{studyHeading}</p>
+        <h1>Session results</h1>
+        <p className="score">{total - missed.length} / {total} correct</p>
+        <section className="panel">
+          <h2>Missed questions</h2>
+          {missed.length ? (
+            <ul className="missed-list">
+              {missed.map((attempt) => (
+                <li key={String(attempt.question_id)}>
+                  <Link href={`${base}?review=${attempt.question_id}`}>{storedContent(attempt.feedback_snapshot)?.prompt ?? attempt.questions.prompt}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : <p>You answered every question correctly.</p>}
+        </section>
+        <div className="study-links">
+          <Link className="button" href="/study/progress">View progress</Link>
+          <Link href={smart ? '/study/revision' : revision || missed.length ? '/study/mistakes' : '/study'}>
+            {smart ? 'Smart Revision' : revision || missed.length ? 'Review mistakes' : 'Choose another system'}
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (questionId === undefined) notFound();
+  const savedFeedback = review ? storedContent(review.feedback_snapshot) : null;
+  const question = await db.questions.findUnique({
+    where: { id: questionId },
+    select: {
+      prompt: true,
+      content_version: true,
+      difficulty: true,
+      question_type: true,
+      explanation: Boolean(review),
+      source_reference: Boolean(review),
+      answer_options: {
+        orderBy: { id: 'asc' },
+        select: { id: true, answer_text: true, is_correct: Boolean(review) },
+      },
+    },
+  });
+  if (!question && !savedFeedback) notFound();
+  const prompt = savedFeedback?.prompt ?? question?.prompt;
+  const explanation = savedFeedback ? savedFeedback.explanation : question?.explanation;
+  const reference = savedFeedback ? savedFeedback.reference : question?.source_reference;
+  const references = review ? await visibleQuestionDocuments([questionId], session.aircraft_id) : [];
+  const storedOptions = savedFeedback?.options ?? question?.answer_options.map(({ id, answer_text, is_correct }) =>
+    ({ id: String(id), text: answer_text, correct: is_correct })) ?? [];
+  const type = savedFeedback?.type ?? question?.question_type ?? 'single';
+  const selected = new Set((review?.selected_options.length ? review.selected_options : [review?.option_id]).map(String));
+  const position = session.question_ids.indexOf(questionId) + 1;
+  const knowledge = review && session.aircraft_id ? (await questionProgress(email, session.aircraft_id)).find((entry) => entry.questionId === questionId) : undefined;
+  const questionSystem = session.subject_id ?? knowledge?.subjectId;
+  const options = session.shuffle_answers ? sessionOptionOrder(storedOptions, sessionId) : storedOptions;
+  const [personal] = await db.$queryRaw<{ bookmarked: boolean; note: string }[]>`
+    SELECT bookmarked, note FROM question_personal
+    WHERE learner_id = ${session.learner_id} AND question_id = ${questionId}
+  `;
+  const back = smart ? '/study/revision' : revision ? '/study/mistakes' : '/study';
+  const previous = session.question_ids[position - 2];
+  const previousUrl = previous === undefined ? back : base + '?review=' + previous;
+  const nextReview = !retry && position < answered ? session.question_ids[position] : undefined;
+  const difficulty = question?.difficulty;
+  const personalIds = <>
+    <input type="hidden" name="session" value={String(sessionId)} />
+    <input type="hidden" name="question" value={String(questionId)} />
+    <input type="hidden" name="attempt" value={review ? String(review.id) : ''} />
+    <input type="hidden" name="review" value={review ? 'yes' : ''} />
+  </>;
+
+  return (
+    <main className="shell bank study-screen experience-screen">
+      <header className="question-top">
+        <Link href={previousUrl} className="icon-button" aria-label={previous ? 'Previous question' : 'Back to study tools'}><ChevronLeft aria-hidden="true" /></Link>
+        <div><strong>{smart ? 'Smart Revision' : revision ? 'Mistake review' : 'Study Mode'}</strong><span>{systemName}</span></div>
+        <form action={saveQuestionPersonal}>{personalIds}
+          <button className="icon-button" name="bookmark" value={personal?.bookmarked ? 'no' : 'yes'} aria-label={personal?.bookmarked ? 'Remove bookmark' : 'Bookmark question'}>
+            <Bookmark aria-hidden="true" fill={personal?.bookmarked ? 'currentColor' : 'none'} />
+          </button>
+        </form>
+      </header>
+      <div className="study-screen-meta"><span>{retry ? 'Memory retry' : 'Question ' + position + ' of ' + total}</span><span>{Math.round(answered / total * 100)}% completed</span></div>
+      <progress className="study-progress" value={answered} max={total} aria-label="Questions answered" />
+      <p className="eyebrow">{session.study_focus || systemName}{difficulty ? ' · ' + (difficulty <= 2 ? 'Easy' : difficulty === 3 ? 'Medium' : 'Hard') : ' · Unrated'}</p>
+      <h1 className="study-prompt">{prompt}</h1>
+      <QuestionImage id={questionId} />
+      {review ? (
+        <div>
+          <h2 className={review.is_correct ? 'feedback-good' : 'feedback-weak'}>{review.is_correct ? 'Correct' : 'Incorrect'}</h2>
+          {review.confidence && <p className="muted">Confidence recorded · {review.confidence}</p>}
+          <ol className="study-choices">
+            {options.map((option, index) => (
+              <li key={option.id} data-correct={Boolean(option.correct)} data-selected={selected.has(option.id)}>
+                <span className="choice-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}
+                {selected.has(option.id) && <small>Your answer</small>}
+                {option.correct && <small>Correct answer</small>}</span>
+              </li>
+            ))}
+          </ol>
+          {explanation ? <section className="panel"><h3>Explanation</h3><p>{explanation}</p></section> : <p className="muted">No explanation has been published for this question.</p>}
+          <ReferenceLinks original={reference} links={references} />
+          <nav className="study-links"><Link href={'/study/tutor?question=' + questionId}>Ask the Tutor</Link><Link href={questionSystem ? '/study/systems?system=' + questionSystem : '/study/systems'}>System diagrams and concepts</Link></nav>
+          {knowledge && <section className="experience-card adaptive-decision">
+            <h3>{retry ? 'Practice retry' : !review.is_correct ? review.confidence === 'confident' ? 'High-priority misconception' : 'Review this again'
+              : review.confidence === 'guessing' || review.confidence === 'unsure' ? 'Knowledge not yet secured' : 'Knowledge reinforced'}</h3>
+            {retry ? <p>Your first result remains in the session score. Independent review is still scheduled.</p>
+              : !review.is_correct && <p>This question returns after the remaining questions in this session.</p>}
+            <KnowledgeProfile question={knowledge} />
+          </section>}
+          <Link className="button study-next" href={nextReview ? base + '?review=' + nextReview : base}>
+            {session.finished_at && !nextReview ? 'View session results' : 'Next question'}
+          </Link>
+        </div>
+      ) : (
+        <form action={submitAnswer} className="study-answer-form" key={String(questionId) + ':' + retry}>
+          <input type="hidden" name="session" value={String(sessionId)} />
+          <input type="hidden" name="question" value={String(questionId)} />
+          <input type="hidden" name="version" value={String(question?.content_version)} />
+          <input type="hidden" name="retry" value={retry ? 'yes' : ''} />
+          <input type="hidden" name="shownAt" value={Date.now()} />
+          <fieldset className="study-choices">
+            <legend>{type === 'multiple' ? 'Select all correct answers' : 'Select one answer'}</legend>
+            {options.map((option, index) => (
+              <label key={option.id}>
+                <input name="option" type={type === 'multiple' ? 'checkbox' : 'radio'} value={option.id} required={type !== 'multiple'} />
+                <span className="choice-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}</span>
+              </label>
+            ))}
+          </fieldset>
+          <ConfidenceChoices required />
+          <button className="button study-next" type="submit">Check answer</button>
+        </form>
+      )}
+      <details className="panel question-notes">
+        <summary>Personal notes{personal?.note ? ' · saved' : ''}</summary>
+        <form className="tools-form" action={saveQuestionPersonal}>
+          {personalIds}
+          <label>Your note<textarea name="note" rows={4} maxLength={2000} defaultValue={personal?.note} /></label>
+          <button className="button secondary-button">Save note</button>
+        </form>
+      </details>
+    </main>
+  );
+}

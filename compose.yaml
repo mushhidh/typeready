@@ -1,0 +1,36 @@
+services:
+  app:
+    image: ${TYPEREADY_IMAGE:-ghcr.io/mushhidh/typeready:stable}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the Compose environment}
+      TYPEREADY_BETA_INVITE: ${TYPEREADY_BETA_INVITE:-}
+      TYPEREADY_ENABLE_STUDY_AI: ${TYPEREADY_ENABLE_STUDY_AI:-0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      TYPEREADY_AI_MODEL: ${TYPEREADY_AI_MODEL:-}
+    ports:
+      - "${TYPEREADY_BIND_IP:-127.0.0.1}:${TYPEREADY_HOST_PORT:-3010}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: typeready
+      POSTGRES_USER: typeready
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the Compose environment}
+    volumes:
+      - ${TYPEREADY_DATA_DIR:-/mnt/user/appdata/typeready/postgres}:/var/lib/postgresql/data
+      - ./database:/opt/typeready/sql:ro
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/10-typeready.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U typeready -d typeready"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+networks:
+  default:
+    driver: bridge

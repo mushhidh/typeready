@@ -1,0 +1,11 @@
+# TypeReady is served by Next.js. Route VPN requests through the local gateway.
+Require ip 127.0.0.1 ::1 10.8.0.70 10.8.0.71
+Options -Indexes -MultiViews
+DirectorySlash Off
+php_flag enable_post_data_reading Off
+
+RewriteEngine On
+RewriteOptions AllowNoSlash
+RewriteRule (^|/)\. - [F,END]
+RewriteRule ^mobile-gateway\.php$ - [END]
+RewriteRule ^ mobile-gateway.php [END]

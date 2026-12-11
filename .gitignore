@@ -1,0 +1,8 @@
+/config/database.local.php
+/node_modules/
+/.next/
+/.next-mobile/
+/next-env.d.ts
+/*.tsbuildinfo
+/.env*
+/generated/

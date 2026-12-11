@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Container version="2">
+  <Name>TypeReady</Name>
+  <Repository>ghcr.io/mushhidh/typeready:stable</Repository>
+  <Registry>https://github.com/users/mushhidh/packages/container/package/typeready</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/mushhidh/typeready</Support>
+  <Project>https://github.com/mushhidh/typeready</Project>
+  <Overview>TypeReady aircraft study and exam preparation. Requires a separately provisioned PostgreSQL database.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>https://typeready.home.arpa/</WebUI>
+  <Icon>https://typeready.home.arpa/pwa/unraid.png</Icon>
+  <Config Name="Web port" Target="3000" Default="3010" Mode="tcp" Description="Host port for the LAN HTTPS proxy upstream." Type="Port" Display="always" Required="true" Mask="false">3010</Config>
+  <Config Name="PostgreSQL URL" Target="DATABASE_URL" Default="" Mode="" Description="Private PostgreSQL connection URL. Store the database files under /mnt/user/appdata/typeready/postgres if you host PostgreSQL on Unraid." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Beta invitation code" Target="TYPEREADY_BETA_INVITE" Default="" Mode="" Description="Optional registration code." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Enable optional study AI" Target="TYPEREADY_ENABLE_STUDY_AI" Default="0" Mode="" Description="Set to 1 to enable AI alongside a model and key." Type="Variable" Display="advanced" Required="false" Mask="false">0</Config>
+  <Config Name="Study AI model" Target="TYPEREADY_AI_MODEL" Default="" Mode="" Description="Optional model identifier." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Study AI key" Target="OPENAI_API_KEY" Default="" Mode="" Description="Optional server-side API key." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+</Container>

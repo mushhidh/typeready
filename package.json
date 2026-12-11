@@ -1,0 +1,35 @@
+{
+  "name": "typeready",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "db:generate": "prisma7 generate",
+    "predev": "npm run db:generate",
+    "dev": "next dev --hostname 127.0.0.1 --port 3000",
+    "prebuild": "npm run db:generate",
+    "build": "next build",
+    "start": "node app.js",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/content.test.mjs tests/review.test.mjs tests/documents.test.mjs tests/pwa.test.mjs",
+    "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/aircraft.integration.mjs"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "csv-parse": "^7.0.3",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "read-excel-file": "^9.3.25",
+    "unpdf": "^3.0.0"
+  },
+  "devDependencies": {
+    "@prisma/prisma7": "^7.10.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

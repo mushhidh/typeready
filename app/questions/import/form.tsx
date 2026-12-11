@@ -1,0 +1,58 @@
+'use client';
+
+import Link from 'next/link';
+import { useActionState, useState } from 'react';
+import { reviewImport } from './actions';
+import type { ImportState } from './state';
+
+export default function ImportForm({ systems }: { systems: string[] }) {
+  const [duplicates, setDuplicates] = useState('review');
+  const [source, setSource] = useState('');
+  const [system, setSystem] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [state, submit, pending] = useActionState(
+    (previous: ImportState, form: FormData) => {
+      if (file) form.set('file', file);
+      form.set('source', source);
+      form.set('duplicates', duplicates);
+      form.set('system', system);
+      return reviewImport(previous, form);
+    },
+    {},
+  );
+  return (
+    <form action={submit} className="panel field-stack">
+      <label>Source name<input name="source" value={source} onChange={(event) => setSource(event.target.value)} required maxLength={140} /></label>
+      <label>Question bank file
+        <input name="file" type="file" accept=".csv,.xlsx,.txt,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+      </label>
+      <label>System for numbered PDFs<select name="system" value={system} onChange={(event) => setSystem(event.target.value)}><option value="">Choose if needed</option>
+        {systems.map((name) => <option key={name}>{name}</option>)}</select></label>
+      <label>Duplicate records in the file<select value={duplicates} onChange={(event) => setDuplicates(event.target.value)}>
+        <option value="review">Show duplicates and pause</option>
+        <option value="first">Keep the first occurrence</option>
+        <option value="last">Keep the last occurrence</option>
+      </select></label>
+      {file && <p>Selected file: {file.name}</p>}
+      <button className="button" name="intent" value="preview" disabled={pending}>Preview import</button>
+      {state.message && <p role="status">{state.message}</p>}
+      {Boolean(state.imported) && <p><Link href="/questions?status=draft">Open imported drafts</Link> to review and publish them for Study Mode and offline downloads.</p>}
+      {!!state.duplicates?.length && <div className="field-stack">
+        <h2>Duplicate records ({state.duplicates.length})</h2>
+        {state.duplicates.map(({ kept, skipped, reason, keptQuestion, skippedQuestion }) =>
+          <details key={skipped}><summary>{reason} · Records {Math.min(kept, skipped)} and {Math.max(kept, skipped)}</summary>
+            {([[kept, keptQuestion], [skipped, skippedQuestion]] as const).map(([record, question]) => <div key={record}>
+              <p><strong>Record {record} · {question.qid}</strong></p><p>{question.prompt}</p>
+              <ol type="A">{question.options.map((option) => <li key={option.text}>{option.text}{option.correct && ' (correct)'}</li>)}</ol>
+            </div>)}
+          </details>)}
+      </div>}
+      {state.sample && (
+        <ul className="missed-list">
+          {state.sample.map(({ qid, system, prompt }) => <li key={qid}><strong>{system} · QID {qid}</strong> {prompt}</li>)}
+        </ul>
+      )}
+      {state.fingerprint && <button className="button" name="intent" value="apply" disabled={pending}>Import as drafts</button>}
+    </form>
+  );
+}
