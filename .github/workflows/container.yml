@@ -16,6 +16,8 @@ jobs:
       TYPEREADY_IMAGE: typeready:ci
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -34,6 +36,8 @@ jobs:
           docker run --rm --network "$network" -e DATABASE_URL -v "$PWD:/src:ro" -w /src node:26-bookworm-slim npm run test:db
       - name: Check PWA endpoints and database persistence
         run: bash docker/smoke.sh
+      - name: Test upgrade from the deployed schema
+        run: bash docker/test-upgrade.sh
       - name: Print diagnostics on failure
         if: failure()
         run: docker compose logs --no-color
