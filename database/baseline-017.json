@@ -1,0 +1,19 @@
+{
+  "002-question-bank.sql": "aa735089aecd2cdf985bfac2df96df4b791e27eba83a1da3d7aaeded5fc7a205",
+  "003-study-sessions.sql": "61042bdcfa093a045fba7bea641b7fe209d53a43f241e6b62e8a07c3e1d5d8a0",
+  "004-learning-tools.sql": "bb82acb9f9c9a9b2afd57cda2a80fc51ec949cd73502eaea32b5873d6557ad03",
+  "005-exam-and-beta.sql": "c4c99263e61ff381b3ddcf19f7a888efb1ef2322196036fce511b3ff3c333f0e",
+  "006-aircraft-applicability.sql": "6d1342a235959dd9de9393a79fb34f307e14b89331ce0a64a9ddf958ceae504a",
+  "007-topic-taxonomy.sql": "26152aff2a561a6203807e3ffbf5e899a958375e46c79a1afa99f2df3a4c444c",
+  "008-technical-library.sql": "8b1d847a5af05cf61a906ef3124ca653d447760ebf90a696430e92fafa59087a",
+  "009-study-tools.sql": "566e266f7e1b0011c26528d759012605185ac895d85e1f694a6e22a42ab27dc9",
+  "010-study-experience.sql": "1bad3927618e9d6c9ed9cefb233dcaf3783d6f384f480acce0e126ed4feea2c7",
+  "011-adaptive-revision.sql": "6d64238b05c4bdd7b47913d572c9adaecb47acf43d4095de95ec88c1fb5ad4a5",
+  "012-question-bank.sql": "da2492c47cbacdff7458f46d99314a26ddf57405f71df79bf4db7f09270833b1",
+  "013-atr-catalog.sql": "60c507648f311c0ba70469b94fce203e7da61369c968be775e27d7bf795fd495",
+  "014-question-reports.sql": "611127c25f12dcf3b4f9415e91634402d4c9e4a4b062f82cc8ff8d6b2e8ad0c8",
+  "015-aircraft-general.sql": "5c7efeab7126905c10c26544507355e3f3ad8037ab38ce7afe261fa834088bd1",
+  "016-user-management.sql": "33ad5498f030ebd98cb0b68ed9e0cb86faa329a4b489449f0f21a5547f669484",
+  "017-question-report-notes.sql": "abf06dc5b69e30f5907b04fe7de648674d4fe0a93e273ee2fe8092d52daf2dbd",
+  "schema.sql": "7fc2e7c72c134a08a8f750c80ab8e8eaa0a3f2a7fa4b2e1bc4d6bcc1fe63b88b"
+}

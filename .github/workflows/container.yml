@@ -27,8 +27,13 @@ jobs:
       - run: docker build --build-arg TYPEREADY_RELEASE="$GITHUB_SHA" -t "$TYPEREADY_IMAGE" .
       - name: Set isolated database data path
         run: echo "TYPEREADY_DATA_DIR=$RUNNER_TEMP/typeready-pg" >> "$GITHUB_ENV"
-      - name: Start app and database
-        run: docker compose up -d --wait
+      - name: Initialize and migrate a fresh database
+        run: |
+          docker compose up -d --wait db
+          docker compose run --rm --no-deps app node scripts/migrate.mjs baseline
+          docker compose run --rm --no-deps -v "$PWD/tests:/app/tests:ro" app node tests/run-reviewed-migrations.mjs
+          docker compose run --rm --no-deps app node scripts/migrate.mjs apply
+          docker compose up -d --wait app
       - name: Run database integration tests
         run: |
           # Run the host-installed test dependencies with access to the Compose network.

@@ -19,6 +19,8 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/app.js /app/next.config.ts /app/tsconfig.json /app/package.json ./
 COPY --from=build --chown=node:node /app/config/postgres.ts ./config/postgres.ts
 COPY --from=build --chown=node:node /app/scripts/set-admin.mjs ./scripts/set-admin.mjs
+COPY --from=build --chown=node:node /app/scripts/migrate.mjs /app/scripts/migration-baseline.mjs /app/scripts/migration-sql.mjs ./scripts/
+COPY --from=build --chown=node:node /app/database ./database
 USER node
 EXPOSE 3000
 CMD ["node", "app.js"]
