@@ -17,6 +17,14 @@
 !public/**
 !scripts
 !scripts/set-admin.mjs
+!scripts/migrate.mjs
+!scripts/migration-baseline.mjs
+!scripts/migration-sql.mjs
+!database
+!database/schema.sql
+!database/[0-9][0-9][0-9]-*.sql
+!database/baseline-017.json
+!database/migration-policy.json
 **/.env*
 **/database.local.php
 **/*.pem

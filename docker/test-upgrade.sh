@@ -30,3 +30,7 @@ test "$(query -Atc "SELECT count(*) FROM information_schema.columns WHERE table_
 network="$(docker inspect "$(docker compose ps -q app)" --format '{{range $key, $_ := .NetworkSettings.Networks}}{{$key}}{{end}}')"
 docker run --rm --network "$network" -e "DATABASE_URL=${DATABASE_URL%/*}/$upgrade_db" \
   -v "$PWD:/src:ro" -w /src node:26-bookworm-slim npm run test:db
+
+# The fixture uses the upgraded 017 database and tests the first future migration.
+docker run --rm --network "$network" -e "DATABASE_URL=${DATABASE_URL%/*}/$upgrade_db" \
+  -v "$PWD:/src:ro" -w /src node:26-bookworm-slim node tests/migrations.integration.mjs
