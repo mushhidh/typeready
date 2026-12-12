@@ -54,5 +54,18 @@ export async function verifyLegacySchema(client, legacy, reference) {
   const drift = [...expected].filter(([key, value]) => actual.get(key) !== value).map(([key]) => key);
   if (drift.length) throw new Error('Schema does not match migration 017: ' + drift.slice(0, 12).join(', ') +
     (drift.length > 12 ? ` (and ${drift.length - 12} more)` : ''));
+  const { rows: [baseline] } = await client.query(`
+    SELECT NOT EXISTS (
+      SELECT 1 FROM public.aircraft_types a
+      WHERE a.code = 'ATR72-600'
+        AND NOT EXISTS (
+          SELECT 1 FROM public.subjects s
+          WHERE s.aircraft_id = a.id AND lower(trim(s.name)) = 'aircraft general'
+        )
+    ) AS complete
+  `);
+  if (!baseline.complete) {
+    throw new Error('Migration 015 data missing: ATR72-600 has no Aircraft general subject. Resolve the missing data before baselining.');
+  }
   await client.query(`DROP SCHEMA "${reference}" CASCADE`);
 }

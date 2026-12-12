@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import { checksum, runMigrations } from '../scripts/migrate.mjs';
+import { applyReviewedMigrationsInCi } from './run-reviewed-migrations.mjs';
 
 const path = await mkdtemp(join(tmpdir(), 'typeready-migrations-'));
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -48,8 +49,19 @@ try {
   await assert.rejects(cmd('baseline'), /column learners.is_suspended/);
   assert.equal(await exists('typeready_migrations'), false);
   await client.query('ALTER TABLE learners RENAME COLUMN runner_hidden_column TO is_suspended');
+  const aircraftSubject = await get(`
+    SELECT s.id FROM subjects s JOIN aircraft_types a ON a.id = s.aircraft_id
+    WHERE a.code = 'ATR72-600' AND lower(trim(s.name)) = 'aircraft general'
+  `);
+  await client.query("UPDATE subjects SET name = 'Runner missing 015 fixture' WHERE id = $1", [aircraftSubject.id]);
+  await assert.rejects(cmd('baseline'), /Migration 015 data missing: ATR72-600 has no Aircraft general subject/);
+  assert.equal(await exists('typeready_migrations'), false);
+  const subjectName = async () => (await client.query('SELECT name FROM subjects WHERE id = $1', [aircraftSubject.id])).rows[0].name;
+  assert.equal(await subjectName(), 'Runner missing 015 fixture');
+  await client.query("UPDATE subjects SET name = '  AIRCRAFT GENERAL  ' WHERE id = $1", [aircraftSubject.id]);
   await cmd('baseline');
   await cmd('baseline');
+  assert.equal(await subjectName(), '  AIRCRAFT GENERAL  ');
   assert.equal((await get('SELECT count(*)::int AS count FROM typeready_migrations')).count, 17);
   assert.equal((await get("SELECT is_admin FROM learners WHERE email = 'upgrade@example.test'")).is_admin, true);
 
@@ -70,9 +82,37 @@ try {
   assert.equal(await tracked(second), 1);
   assert.equal(await exists('runner_second'), true);
 
+  const fixtures = [
+    ['020-create-manual-fixture.sql', 'automatic', 'CREATE TABLE runner_manual (id int);'],
+    ['021-manual-not-null.sql', 'manual', 'ALTER TABLE runner_manual ALTER COLUMN id SET NOT NULL;'],
+    ['022-after-manual.sql', 'automatic', 'ALTER TABLE runner_manual ADD COLUMN body text;'],
+  ];
+  const policy = JSON.parse(await readFile(join(path, 'migration-policy.json'), 'utf8'));
+  async function reviewFixture([name, mode, sql]) {
+    await writeFile(join(path, name), sql);
+    policy[name] = { mode, checksum: checksum(sql), reason: 'Isolated test fixture' };
+    await writeFile(join(path, 'migration-policy.json'), JSON.stringify(policy));
+  }
+  for (const fixture of fixtures) await reviewFixture(fixture);
+  await assert.rejects(cmd('apply', fixtures[1][0]), /must be the next pending file/);
+  await assert.rejects(cmd('apply'), /021-manual-not-null.sql blocked: manual/);
+  assert.equal(await exists('runner_manual'), false);
+  await applyReviewedMigrationsInCi(client, { path });
+  for (const [name] of fixtures) assert.equal(await tracked(name), 1);
+  assert.equal((await get("SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'runner_manual' AND column_name = 'id'")).is_nullable, 'NO');
+  await cmd('apply');
+
+  const unsupported = '023-index-concurrently.sql';
+  await reviewFixture([unsupported, 'nontransactional', 'CREATE INDEX CONCURRENTLY runner_manual_idx ON runner_manual (id);']);
+  await assert.rejects(cmd('apply'), /023-index-concurrently.sql blocked: nontransactional/);
+  await assert.rejects(cmd('apply', unsupported), /matching manual review entry/);
+  await assert.rejects(applyReviewedMigrationsInCi(client, { path }), /CI blocked migration 023-index-concurrently.sql: nontransactional/);
+  assert.equal(await tracked(unsupported), 0);
+  assert.equal(await exists('runner_manual_idx'), false);
+
   await writeFile(join(path, first), firstSql + ' -- modified after apply');
   await assert.rejects(cmd('status'), /Applied migration checksum changed/);
-  console.log('Verified baseline drift, advisory locking, review gating, rollback, retry, and checksum enforcement.');
+  console.log('Verified baseline schema and seed data, advisory locking, reviewed manual ordering, nontransactional blocking, rollback, retry, and checksums.');
 } finally {
   await client.end();
   await rm(path, { recursive: true, force: true });

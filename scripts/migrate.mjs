@@ -91,7 +91,7 @@ function reviewStatus(item) {
   return item.review?.checksum === item.digest ? item.review.mode : 'review required';
 }
 
-export async function runMigrations(client, { command, manual, path = directory, log = console.log }) {
+export async function runMigrations(client, { command, manual, nextAutomatic, path = directory, log = console.log }) {
   const plan = await readPlan(path);
   const { rows: [{ acquired }] } = await client.query('SELECT pg_try_advisory_lock($1, $2) AS acquired', lock);
   if (!acquired) throw new Error('Another TypeReady migration command holds the database advisory lock');
@@ -100,11 +100,11 @@ export async function runMigrations(client, { command, manual, path = directory,
     const applied = await readHistory(client, plan);
     if (command === 'status') {
       if (!applied) log('No migration history. Baseline 017 is required before applying migrations.');
-      for (const item of plan) {
-        const state = applied?.has(item.name) ? 'applied' : item.historical ? 'baseline required' : reviewStatus(item);
-        log(`${item.name}\t${state}`);
-      }
-      return;
+      const status = plan.map((item) => ({ name: item.name,
+        state: applied?.has(item.name) ? 'applied' : item.historical ? 'baseline required' : reviewStatus(item),
+      }));
+      for (const { name, state } of status) log(`${name}\t${state}`);
+      return status;
     }
     if (command === 'baseline') {
       if (applied) { log('Baseline 017 already recorded; checksums verified.'); return; }
@@ -126,7 +126,10 @@ export async function runMigrations(client, { command, manual, path = directory,
     if (manual && (pending[0]?.name !== manual || reviewStatus(pending[0]) !== 'manual')) {
       throw new Error('Manual migration must be the next pending file with a matching manual review entry');
     }
-    const batch = manual ? pending.slice(0, 1) : pending;
+    if (nextAutomatic && (pending[0]?.name !== nextAutomatic || reviewStatus(pending[0]) !== 'automatic')) {
+      throw new Error('CI selection must be the next pending automatic migration');
+    }
+    const batch = manual || nextAutomatic ? pending.slice(0, 1) : pending;
     const prepared = batch.map((item) => {
       const mode = reviewStatus(item);
       if (mode !== (manual ? 'manual' : 'automatic')) {
