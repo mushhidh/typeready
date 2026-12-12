@@ -17,28 +17,33 @@ const examHome = '/study/exam';
 const examPath = (id: bigint) => `${examHome}/${id}`;
 
 export async function startExam(form: FormData) {
+  const regulations = form.get('bank') === 'regulations';
+  const home = regulations ? '/study/regulations' : examHome;
   const subjects = [...new Set(form.getAll('subject').map(parseId).filter((id) => id !== null))];
   const count = Number(form.get('count'));
   const minutes = Number(form.get('minutes'));
   const type = form.get('type') ?? 'selected';
   const passing = Number(form.get('passing') ?? 80);
-  if (!examTypes.some((option) => option.id === type) || (type === 'selected' && !subjects.length)
+  if ((regulations && type !== 'all') || !examTypes.some((option) => option.id === type) || (type === 'selected' && !subjects.length)
       || !Number.isInteger(count) || count < 1 || count > maxExamQuestions
       || form.get('minutes') === null || !examTimeLimits.includes(minutes) || !passingScores.includes(passing)) {
-    redirect(`${examHome}?notice=invalid`);
+    redirect(`${home}?notice=invalid`);
   }
 
   const db = database();
-  const aircraft = await selectedAircraft();
-  const available = await db.question_applicability.findMany({
+  const aircraft = regulations ? null : await selectedAircraft();
+  const available = aircraft ? await db.question_applicability.findMany({
     where: { aircraft_id: aircraft.id, subject_id: type === 'selected' ? { in: subjects } : undefined, questions: { status: 'published' } },
     include: {
       subjects: { select: { name: true } },
       questions: { include: { answer_options: { orderBy: { id: 'asc' } } } },
     },
-  });
+  }) : (await db.questions.findMany({
+    where: { regulations: true, status: 'published' },
+    include: { subjects: { select: { name: true } }, answer_options: { orderBy: { id: 'asc' } } },
+  })).map(questions => ({ question_id: questions.id, subject_id: questions.subject_id, subjects: questions.subjects, questions }));
   const email = await learnerEmail();
-  const history = type === 'weak' || type === 'incorrect' ? await questionProgress(email, aircraft.id) : [];
+  const history = aircraft && (type === 'weak' || type === 'incorrect') ? await questionProgress(email, aircraft.id) : [];
   const progress = new Map(history.map((question) => [question.questionId, question]));
   const eligible = available.filter(({ questions }) => validOptions(questions.question_type, questionContent(questions).options))
     .filter(({ question_id }) => {
@@ -46,7 +51,7 @@ export async function startExam(form: FormData) {
       const entry = progress.get(question_id);
       return entry && (type === 'weak' ? studyPriority(entry) >= 34 : entry.misses > 0);
     });
-  if (eligible.length < count) redirect(`${examHome}?notice=short`);
+  if (eligible.length < count) redirect(`${home}?notice=short`);
   shuffle(eligible);
   if (type === 'interview') eligible.sort((a, b) => (b.questions.difficulty ?? 0) - (a.questions.difficulty ?? 0));
   if (type === 'weak') eligible.sort((a, b) => studyPriority(progress.get(b.question_id)!) - studyPriority(progress.get(a.question_id)!));
@@ -66,12 +71,12 @@ export async function startExam(form: FormData) {
   const id = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM learners WHERE id = ${learner.id} FOR UPDATE`;
     const existing = await tx.study_sessions.findFirst({
-      where: { learner_id: learner.id, mode: 'exam', finished_at: null, exam_papers: { isNot: null } },
+      where: { learner_id: learner.id, mode: 'exam', finished_at: null, aircraft_id: regulations ? null : { not: null }, exam_papers: { isNot: null } },
       select: { id: true },
     });
     if (existing) return existing.id;
     const session = await tx.study_sessions.create({
-      data: { learner_id: learner.id, aircraft_id: aircraft.id, mode: 'exam', question_ids: selected.map(({ question_id }) => question_id) },
+      data: { learner_id: learner.id, aircraft_id: aircraft?.id ?? null, mode: 'exam', question_ids: selected.map(({ question_id }) => question_id) },
       select: { id: true },
     });
     await tx.$executeRaw`

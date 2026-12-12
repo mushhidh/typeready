@@ -40,7 +40,7 @@ export function questionNumber(id: bigint, source?: string | null) {
   return source || 'TR-' + String(id).padStart(5, '0');
 }
 
-export function bulkDraftWhere(aircraft: bigint) {
-  return { status: 'draft', question_versions: { none: {} },
-    question_applicability: { some: { aircraft_id: aircraft } } };
+export function bulkDraftWhere(aircraft: bigint | null) {
+  return { status: 'draft', regulations: aircraft === null, question_versions: { none: {} },
+    ...(aircraft === null ? {} : { question_applicability: { some: { aircraft_id: aircraft } } }) };
 }

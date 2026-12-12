@@ -27,23 +27,26 @@ export async function publishPrepware(form: FormData) {
 export async function deleteImportedQuestions(form: FormData) {
   if (!(await signedInLearner())?.is_admin) notFound();
   const fingerprint = form.get('fingerprint');
+  const regulations = form.get('bank') === 'regulations';
+  const path = regulations ? '/questions/regulations' : '/questions';
   if (typeof fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(fingerprint)) notFound();
   const result = await database().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('typeready-bank-import'))::text`;
-    const rows = await tx.questions.findMany({ where: importedQuestions, select: { id: true }, orderBy: { id: 'asc' } });
+    const rows = await tx.questions.findMany({ where: { ...importedQuestions, regulations }, select: { id: true }, orderBy: { id: 'asc' } });
     const ids = rows.map(({ id }) => id);
     if (importDeletionFingerprint(ids) !== fingerprint) return null;
     return removeImportedQuestionRecords(tx, ids);
   }, { isolationLevel: 'Serializable', timeout: 30000 });
-  redirect(result === null ? '/questions?notice=imports-changed' : '/questions?removed=' + result);
+  redirect(path + (result === null ? '?notice=imports-changed' : '?removed=' + result));
 }
 
 export async function bulkPublishDrafts(form: FormData) {
   if (!(await signedInLearner())?.is_admin || form.get('verified') !== 'yes') notFound();
+  const regulations = form.get('aircraft') === 'regulations';
   const aircraft = parseId(form.get('aircraft'));
   const count = Number(form.get('count'));
-  if (aircraft === null || !Number.isSafeInteger(count) || count < 1) notFound();
-  const path = '/questions?aircraft=' + aircraft;
+  if ((!regulations && aircraft === null) || !Number.isSafeInteger(count) || count < 1) notFound();
+  const path = regulations ? '/questions/regulations?bank=regulations' : '/questions?aircraft=' + aircraft;
   const result = await database().$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('typeready-bank-import'))::text`;
     const where = bulkDraftWhere(aircraft);

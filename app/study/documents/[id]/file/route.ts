@@ -1,7 +1,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { parseId } from '../../../../../lib/atr';
 import { database } from '../../../../../lib/database';
-import { pdfPage, pdfRange } from '../../../../../lib/document-format';
+import { pdfPages, pdfRange } from '../../../../../lib/document-format';
 import { viewableDocument } from '../../../../../lib/technical-documents';
 
 export const runtime = 'nodejs';
@@ -15,20 +15,20 @@ async function respond(request: Request, { params }: Context, head = false) {
   if (!document) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
 
   const requested = new URL(request.url).searchParams.get('page');
-  const page = requested === null ? null : pdfPage(requested, document.page_count);
-  if (requested !== null && page === null) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+  const pages = requested === null ? null : pdfPages(requested, document.page_count);
+  if (requested !== null && pages === null) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
 
   let pagePdf: Uint8Array<ArrayBuffer> | null = null;
-  if (page !== null) {
+  if (pages) {
     const [file] = await database().$queryRaw<{ pdf: Uint8Array }[]>`
       SELECT pdf FROM technical_document_files WHERE document_id = ${document.id}
     `;
     if (!file) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
     const source = await PDFDocument.load(file.pdf, { updateMetadata: false });
     const output = await PDFDocument.create();
-    const [referenced] = await output.copyPages(source, [page - 1]);
-    output.addPage(referenced);
-    output.setTitle(document.title + ' · PDF page ' + page);
+    const referenced = await output.copyPages(source, pages.map(page => page - 1));
+    for (const page of referenced) output.addPage(page);
+    output.setTitle(document.title + ' · PDF ' + (pages.length === 1 ? 'page ' : 'pages ') + pages.join(', '));
     pagePdf = new Uint8Array(await output.save());
   }
   const size = pagePdf?.byteLength ?? document.byte_length;
@@ -45,8 +45,8 @@ async function respond(request: Request, { params }: Context, head = false) {
     headers.set('Content-Range', `bytes */${size}`);
     return new Response(null, { status: 416, headers });
   }
-  const filename = page === null ? document.original_filename
-    : document.original_filename.replace(/\.pdf$/i, '') + '-page-' + page + '.pdf';
+  const filename = pages === null ? document.original_filename
+    : document.original_filename.replace(/\.pdf$/i, '') + (pages.length === 1 ? '-page-' + pages[0] : '-selected-pages') + '.pdf';
   const original = encodeURIComponent(filename).replace(/'/g, '%27');
   headers.set('Content-Disposition', `inline; filename="manual.pdf"; filename*=UTF-8''${original}`);
   if (bytes.partial) headers.set('Content-Range', `bytes ${bytes.from}-${bytes.to}/${size}`);

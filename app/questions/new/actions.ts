@@ -37,7 +37,7 @@ export async function createQuestion(form: FormData) {
 
   const id = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('typeready-bank-import'))::text`;
-    const matches = await tx.subjects.findMany({ where: { id: { in: systems } } });
+    const matches = await tx.subjects.findMany({ where: { id: { in: systems }, aircraft_id: { not: null } } });
     if (matches.length !== systems.length || new Set(matches.map(({ aircraft_id }) => aircraft_id)).size !== matches.length) return null;
     const primary = matches.find(({ id }) => id === systems[0])!;
     if (subtopic && !await tx.subject_subtopics.findFirst({ where: { id: subtopic, subject_id: primary.id } })) return null;

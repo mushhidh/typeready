@@ -18,11 +18,14 @@ async function resolveReports(data: FormData) {
   `;
   revalidatePath('/admin/reports');
   revalidatePath('/questions');
+  revalidatePath('/questions/regulations');
   revalidatePath('/study/account');
 }
 
-export default async function Reports() {
+export default async function Reports({ searchParams }: { searchParams: Promise<{ bank?: string }> }) {
   if (!(await signedInLearner())?.is_admin) notFound();
+  const { bank } = await searchParams;
+  const regulations = bank === 'regulations' ? true : bank === 'aircraft' ? false : null;
   const reports = await database().$queryRaw<{
     id: bigint; source_qid: string | null; prompt: string; latest: Date; through: bigint; count: number;
     notes: string[];
@@ -32,10 +35,11 @@ export default async function Reports() {
            coalesce(array_agg(r.note ORDER BY r.reported_at DESC, r.id DESC)
              FILTER (WHERE r.note <> ''), ARRAY[]::text[]) AS notes
     FROM question_reports r JOIN questions q ON q.id = r.question_id
-    WHERE r.resolved_at IS NULL GROUP BY q.id ORDER BY latest DESC, q.id
+    WHERE r.resolved_at IS NULL AND (${regulations}::boolean IS NULL OR q.regulations = ${regulations}::boolean)
+    GROUP BY q.id ORDER BY latest DESC, q.id
   `;
   return <main className="shell bank">
-    <Link href="/questions">← Question Bank</Link>
+    <Link href={regulations ? '/questions/regulations' : '/questions'}>← Question Bank</Link>
     <h1>Reported questions</h1>
     {!reports.length && <p>No open reports.</p>}
     {reports.map(row => <article key={String(row.id)} className="panel study-history">

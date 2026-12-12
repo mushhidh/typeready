@@ -10,6 +10,20 @@ export async function manageDocument(form: FormData) {
   const intent = form.get('intent');
   if (id === null || !(await isLocalEditor())) notFound();
   const db = database();
+  if (intent === 'rename') {
+    const title = String(form.get('title') ?? '').trim();
+    if (!title || title.length > 160 || title.includes('\0')) redirect('/admin/documents?notice=name');
+    try {
+      const updated = await db.technical_documents.updateMany({ where: { id }, data: { title } });
+      if (!updated.count) notFound();
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+        redirect('/admin/documents?notice=exists');
+      }
+      throw error;
+    }
+    redirect('/admin/documents?notice=renamed');
+  }
   if (intent === 'applicability') {
     const aircraftId = parseId(form.get('aircraft'));
     if (!aircraftId || !await db.aircraft_types.findUnique({ where: { id: aircraftId }, select: { id: true } })) {

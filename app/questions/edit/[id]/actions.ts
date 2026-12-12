@@ -7,7 +7,7 @@ import { isLocalEditor } from '../../../../lib/local-access';
 import { validOptions } from '../../../../lib/question-bank';
 import { questionContent, storedContent } from '../../../../lib/question-content';
 import { resolveFocus } from '../../../../lib/study-focus';
-import { pdfPage } from '../../../../lib/document-format';
+import { pdfPages } from '../../../../lib/document-format';
 
 export async function saveQuestionRevision(form: FormData) {
   const id = parseId(form.get('question'));
@@ -110,7 +110,7 @@ export async function saveApplicability(form: FormData) {
       WHERE q.id = ${questionId} FOR UPDATE OF q
     `;
     const system = await tx.subjects.findUnique({ where: { id: systemId }, select: { aircraft_id: true } });
-    if (!origin || !system) return 'missing';
+    if (!origin || origin.aircraft_id === null || !system || system.aircraft_id === null) return 'missing';
     if (origin.aircraft_id === system.aircraft_id) return 'original-system';
     if (form.get('intent') === 'remove') {
       await tx.question_applicability.deleteMany({ where: { question_id: questionId, subject_id: systemId } });
@@ -175,12 +175,13 @@ export async function linkQuestionDocument(form: FormData) {
       select: { technical_documents: { select: { page_count: true } } },
     });
     if (!applicability || !document) return false;
-    const page = pdfPage(form.get('page'), document.technical_documents.page_count);
-    if (page === null) return false;
+    const pages = pdfPages(form.get('page'), document.technical_documents.page_count);
+    if (!pages) return false;
     await tx.question_document_links.createMany({
       data: [{
         question_id: questionId, aircraft_id: aircraftId, document_id: documentId,
-        pdf_page: page, kind, label, reference_text: question.source_reference ?? '',
+        pdf_page: pages[0], pdf_pages: pages.length > 1 ? pages.join(',') : null,
+        kind, label, reference_text: question.source_reference ?? '',
       }],
       skipDuplicates: true,
     });

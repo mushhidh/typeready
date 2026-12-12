@@ -17,7 +17,7 @@ import { shuffle, studyConfidence, validResponseTime } from '../../lib/study-exp
 import { resolveFocus } from '../../lib/study-focus';
 
 async function openSession(
-  learnerId: bigint, aircraftId: bigint, subjectId: bigint | null, questionIds: bigint[],
+  learnerId: bigint, aircraftId: bigint | null, subjectId: bigint | null, questionIds: bigint[],
   context: { mode: 'study'; focus?: string; shuffleAnswers?: boolean } | { mode: 'revision'; kind: 'mistakes' | 'smart' },
 ) {
   const session = await database().study_sessions.create({
@@ -34,6 +34,47 @@ async function openSession(
 }
 
 export async function startStudy(form: FormData) {
+  if (form.get('bank') === 'regulations') {
+    const all = form.get('scope') === 'all';
+    const focus = form.get('regulationFocus');
+    const [subject, subtopic, concept] = typeof focus === 'string' ? focus.split('\u001f') : [form.get('subject')];
+    const subjectId = all ? null : parseId(subject);
+    if (!all && !subjectId) redirect('/study/regulations?notice=filter');
+    const email = await learnerEmail();
+    const filter = form.get('filter');
+    const rawDifficulty = form.get('difficulty');
+    const difficulty = Number(rawDifficulty);
+    const db = database();
+    const history = email && (filter === 'unanswered' || filter === 'incorrect')
+      ? await db.$queryRaw<{ question_id: bigint }[]>`
+        SELECT DISTINCT a.question_id FROM attempts a JOIN study_sessions s ON s.id = a.session_id
+        JOIN learners l ON l.id = s.learner_id JOIN questions q ON q.id = a.question_id AND q.knowledge_version = a.knowledge_version
+        WHERE l.email = ${email} AND q.regulations AND NOT a.is_retry AND (${filter} <> 'incorrect' OR NOT a.is_correct)
+      ` : [];
+    const bookmarks = email && filter === 'bookmarked' ? await db.$queryRaw<{ question_id: bigint }[]>`
+      SELECT p.question_id FROM question_personal p JOIN learners l ON l.id = p.learner_id
+      WHERE l.email = ${email} AND p.bookmarked
+    ` : [];
+    const questions = await db.questions.findMany({
+      where: { subject_id: subjectId ?? undefined, regulations: true, status: 'published',
+        subtopic: typeof subtopic === 'string' && subtopic ? subtopic : undefined,
+        regulation_concept: typeof concept === 'string' && concept ? concept : undefined,
+        difficulty: rawDifficulty === 'unrated' ? null : Number.isInteger(difficulty) && difficulty >= 1 && difficulty <= 5 ? difficulty : undefined,
+        id: filter === 'unanswered' ? { notIn: history.map(row => row.question_id) }
+          : filter === 'incorrect' ? { in: history.map(row => row.question_id) }
+          : filter === 'bookmarked' ? { in: bookmarks.map(row => row.question_id) } : undefined,
+      },
+      select: { id: true }, orderBy: { id: 'asc' },
+    });
+    if (!questions.length) redirect('/study/regulations?notice=filter#regulations-focus');
+    const learner = await studyLearner();
+    const ids = questions.map(({ id }) => id);
+    await openSession(learner.id, null, subjectId, all || form.get('shuffleQuestions') === 'yes' ? shuffle(ids) : ids, {
+      mode: 'study', focus: all ? 'All regulations topics' : typeof concept === 'string' && concept ? concept
+        : typeof subtopic === 'string' && subtopic ? subtopic : undefined,
+      shuffleAnswers: form.get('shuffleAnswers') === 'yes',
+    });
+  }
   const rawFocus = form.get('focus');
   const focus = rawFocus ? await resolveFocus(rawFocus) : null;
   if (rawFocus && !focus) redirect('/study?notice=filter');

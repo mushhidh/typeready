@@ -21,7 +21,7 @@ async function importBank(questions) {
       const { rows: [saved] } = await client.query(
         `INSERT INTO questions (subject_id, prompt, explanation, source_reference, source_bank, source_qid, source_trusted)
          SELECT id, $1, $2, $3, $4, $5, true FROM subjects WHERE aircraft_id = $6 AND name = $7
-         ON CONFLICT (source_bank, source_qid) DO NOTHING
+         ON CONFLICT (regulations, source_bank, source_qid) DO NOTHING
          RETURNING id`,
         [question.prompt, question.explanation, question.reference, source, question.qid, aircraft.id, question.system],
       );

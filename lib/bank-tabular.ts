@@ -3,6 +3,7 @@ import { readSheet } from 'read-excel-file/node';
 import { getDocumentProxy } from 'unpdf';
 import { parseBank } from './prepware-format.mjs';
 import { optionIssue } from './question-bank';
+import { pdfPages } from './document-format';
 
 export const bankHeaders = ['Question ID', 'Aircraft types', 'System', 'Subtopic', 'Concept', 'Question type',
   'Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Option F', 'Option G', 'Option H', 'Correct answer', 'Explanation',
@@ -20,11 +21,12 @@ const difficulties: Record<string, number> = { easy: 2, medium: 3, hard: 4, expe
 const importanceLevels: Record<string, number> = { normal: 3, high: 4, critical: 5 };
 
 export type ImportQuestion = {
+  authority?: string;
   issue?: string;
   qid: string; variants: string[]; system: string; subtopic: string; concept: string; type: string;
   prompt: string; options: { text: string; correct: boolean }[]; explanation: string; reference: string;
   difficulty: number | null; importance: number;
-  pdfPage?: number; pdfFilename?: string; sourceRevision?: string;
+  pdfPage?: number; pdfPageSpec?: string; pdfFilename?: string; sourceRevision?: string;
 };
 
 export async function parseQuestionFile(file: File, fallbackVariant: string, fallbackSystem: string) {
@@ -52,17 +54,19 @@ export async function parseQuestionFile(file: File, fallbackVariant: string, fal
       const revision = get('source revision');
       const rawPage = get('pdf page');
       const pdfFilename = get('pdf filename') || (/\.pdf$/i.test(source) ? source : '');
-      const invalidPage = rawPage && !/^[1-9]\d{0,8}$/.test(rawPage);
+      const pages = rawPage ? pdfPages(rawPage) : null;
+      const invalidPage = rawPage && !pages;
       const rawDifficulty = get('difficulty').toLowerCase();
       const rawImportance = get('importance').toLowerCase();
       return {
+        authority: get('jurisdiction or issuing authority'),
         issue: hasImage ? 'Create image-based questions in the editor so the image can be attached.'
           : invalidKey ? 'Correct answer must identify a populated option from A to H.'
-          : invalidPage ? 'PDF page must be a positive whole number.' : undefined,
+          : invalidPage ? 'Use a page number, range or comma-separated list of up to 50 pages.' : undefined,
         qid, variants: get('aircraft types').split(/[;|]/).map((value) => value.trim()).filter(Boolean),
         system: get('system'), subtopic: get('subtopic'), concept: get('concept'), type,
         prompt: get('question'), options: options.filter(({ text }) => text), explanation: get('explanation'),
-        pdfPage: rawPage ? Number(rawPage) : undefined, pdfFilename, sourceRevision: revision,
+        pdfPage: pages?.[0], pdfPageSpec: pages && pages.length > 1 ? rawPage : undefined, pdfFilename, sourceRevision: revision,
         reference: [source, revision && 'Rev ' + revision, get('reference')].filter(Boolean).join(' · '),
         difficulty: difficulties[rawDifficulty] ?? (/^[1-5]$/.test(rawDifficulty) ? Number(rawDifficulty) : null),
         importance: importanceLevels[rawImportance] ?? (/^[1-5]$/.test(rawImportance) ? Number(rawImportance) : 3),
@@ -95,7 +99,7 @@ export async function parseQuestionFile(file: File, fallbackVariant: string, fal
         const key = /^\s*(?:Correct answer|Answer)\s*:\s*([A-H](?:[ ,;]+[A-H])*)\s*$/im.exec(block)?.[1].toUpperCase().split(/[ ,;]+/) ?? [];
         const options = [...block.matchAll(/^\s*([A-H])[.)]\s+(.+)$/gm)].map((option) => ({ text: option[2].trim(), correct: key.includes(option[1]) }));
         return {
-          qid: 'PDF-' + first[1], variants: [fallbackVariant], type: key.length > 1 ? 'multiple' : 'single',
+          qid: 'PDF-' + first[1], variants: fallbackVariant ? [fallbackVariant] : [], type: key.length > 1 ? 'multiple' : 'single',
           prompt: first[2].trim(), options, system: fallbackSystem, subtopic: '', concept: '',
           reference: '', explanation: '', difficulty: null, importance: 3,
         };
@@ -107,7 +111,7 @@ export async function parseQuestionFile(file: File, fallbackVariant: string, fal
     throw Error('Choose a CSV, XLSX, text, or text-based PDF file.');
   }
   return parseBank(raw.replace(/^\s+(?=={5,})/gm, '')).map((question): ImportQuestion => ({
-    qid: question.qid, variants: [fallbackVariant], system: question.system, subtopic: '', concept: '', type: 'single',
+    qid: question.qid, variants: fallbackVariant ? [fallbackVariant] : [], system: question.system, subtopic: '', concept: '', type: 'single',
     prompt: question.prompt, options: question.options.map((text, index) => ({ text, correct: index === question.correct })),
     explanation: question.explanation, reference: question.reference, difficulty: null, importance: 3,
   }));

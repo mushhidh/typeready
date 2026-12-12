@@ -13,7 +13,7 @@ import { revisionQueue } from '../../../lib/adaptive-learning';
 import { questionProgress } from '../../../lib/learning-progress';
 import { KnowledgeProfile } from '../revision/knowledge-profile';
 import { ConfidenceChoices } from '../revision/confidence-choices';
-import { Bookmark, ChevronLeft } from 'lucide-react';
+import { Bookmark, ChevronLeft, CircleCheck, CircleX } from 'lucide-react';
 import { saveQuestionPersonal, submitAnswer } from '../actions';
 
 type Props = {
@@ -40,7 +40,7 @@ export default async function StudySession({ params, searchParams }: Props) {
       aircraft_id: true,
       subject_id: true,
       aircraft_types: { select: { name: true } },
-      subjects: { select: { name: true } },
+      subjects: { select: { name: true, aircraft_id: true } },
       attempts: {
         orderBy: { id: 'asc' },
         select: {
@@ -62,7 +62,8 @@ export default async function StudySession({ params, searchParams }: Props) {
   const base = `/study/${sessionId}`;
   const revision = session.mode === 'revision';
   const systemName = session.subjects?.name ?? 'Mixed systems';
-  const studyHeading = [session.aircraft_types?.name, systemName, session.study_focus].filter(Boolean).join(' · ');
+  const regulations = session.subjects?.aircraft_id === null || (session.aircraft_id === null && session.study_focus === 'All regulations topics');
+  const studyHeading = [regulations ? 'Rules & Regulations' : session.aircraft_types?.name, systemName, session.study_focus].filter(Boolean).join(' · ');
   const smart = session.revision_kind === 'smart';
   const total = session.question_ids.length;
   const queue = revisionQueue(session.question_ids, session.attempts);
@@ -94,9 +95,9 @@ export default async function StudySession({ params, searchParams }: Props) {
           ) : <p>You answered every question correctly.</p>}
         </section>
         <div className="study-links">
-          <Link className="button" href="/study/progress">View progress</Link>
-          <Link href={smart ? '/study/revision' : revision || missed.length ? '/study/mistakes' : '/study'}>
-            {smart ? 'Smart Revision' : revision || missed.length ? 'Review mistakes' : 'Choose another system'}
+          {!regulations && <Link className="button" href="/study/progress">View progress</Link>}
+          <Link href={regulations ? '/study/regulations' : smart ? '/study/revision' : revision || missed.length ? '/study/mistakes' : '/study'}>
+            {regulations ? 'Back to regulations' : smart ? 'Smart Revision' : revision || missed.length ? 'Review mistakes' : 'Choose another system'}
           </Link>
         </div>
       </main>
@@ -141,7 +142,7 @@ export default async function StudySession({ params, searchParams }: Props) {
     FROM (SELECT 1) AS current_question
     LEFT JOIN question_personal p ON p.learner_id = ${session.learner_id} AND p.question_id = ${questionId}
   `;
-  const back = smart ? '/study/revision' : revision ? '/study/mistakes' : '/study';
+  const back = regulations ? '/study/regulations' : smart ? '/study/revision' : revision ? '/study/mistakes' : '/study';
   const previous = session.question_ids[position - 2];
   const previousUrl = previous === undefined ? back : base + '?review=' + previous;
   const nextReview = !retry && position < answered ? session.question_ids[position] : undefined;
@@ -174,20 +175,22 @@ export default async function StudySession({ params, searchParams }: Props) {
       <QuestionImage id={questionId} />
       {review ? (
         <div>
-          <h2 className={review.is_correct ? 'feedback-good' : 'feedback-weak'}>{review.is_correct ? 'Correct' : 'Incorrect'}</h2>
-          {review.confidence && <p className="muted">Confidence recorded · {review.confidence}</p>}
           <ol className="study-choices">
             {options.map((option, index) => (
               <li key={option.id} data-correct={Boolean(option.correct)} data-selected={selected.has(option.id)}>
                 <span className="choice-letter">{String.fromCharCode(65 + index)}</span><span>{option.text}
-                {selected.has(option.id) && <small>Your answer</small>}
-                {option.correct && <small>Correct answer</small>}</span>
+                {option.correct && !selected.has(option.id) && <small>Correct answer</small>}</span>
+                {selected.has(option.id) && (option.correct
+                  ? <CircleCheck className="study-answer-result" size={23} role="img" aria-label="Your answer is correct" />
+                  : <CircleX className="study-answer-result" size={23} role="img" aria-label="Your answer is incorrect" />)}
               </li>
             ))}
           </ol>
-          {explanation ? <section className="panel"><h3>Explanation</h3><p>{explanation}</p></section> : <p className="muted">No explanation has been published for this question.</p>}
-          <ReferenceLinks original={reference} links={references} />
-          <nav className="study-links"><Link href={'/study/tutor?question=' + questionId}>Ask the Tutor</Link><Link href={questionSystem ? '/study/systems?system=' + questionSystem : '/study/systems'}>System diagrams and concepts</Link></nav>
+          <div className="study-feedback-tools">
+            {explanation && <details className="panel study-explanation"><summary>Explanation</summary><p>{explanation}</p></details>}
+            <ReferenceLinks original={reference} links={references} compact />
+          </div>
+          {!regulations && <nav className="study-links"><Link href={'/study/tutor?question=' + questionId}>Ask the Tutor</Link><Link href={questionSystem ? '/study/systems?system=' + questionSystem : '/study/systems'}>System diagrams and concepts</Link></nav>}
           {knowledge && <section className="experience-card adaptive-decision">
             <h3>{retry ? 'Practice retry' : !review.is_correct ? review.confidence === 'confident' ? 'High-priority misconception' : 'Review this again'
               : review.confidence === 'guessing' || review.confidence === 'unsure' ? 'Knowledge not yet secured' : 'Knowledge reinforced'}</h3>
@@ -206,8 +209,8 @@ export default async function StudySession({ params, searchParams }: Props) {
           <input type="hidden" name="version" value={String(question?.content_version)} />
           <input type="hidden" name="retry" value={retry ? 'yes' : ''} />
           <input type="hidden" name="shownAt" value={Date.now()} />
-          <fieldset className="study-choices">
-            <legend>{type === 'multiple' ? 'Select all correct answers' : 'Select one answer'}</legend>
+          <fieldset className="study-choices" aria-label={type === 'multiple' ? undefined : 'Answer choices'}>
+            {type === 'multiple' && <legend>Select all correct answers</legend>}
             {options.map((option, index) => (
               <label key={option.id}>
                 <input name="option" type={type === 'multiple' ? 'checkbox' : 'radio'} value={option.id} required={type !== 'multiple'} />
@@ -215,8 +218,7 @@ export default async function StudySession({ params, searchParams }: Props) {
               </label>
             ))}
           </fieldset>
-          <ConfidenceChoices required />
-          <button className="button study-next" type="submit">Check answer</button>
+          <ConfidenceChoices />
         </form>
       )}
       <details className="panel question-notes">

@@ -11,6 +11,8 @@ export default function ReferencePdfPage({ href, title, zoom, onZoom }: {
   const anchor = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
   const [ratio, setRatio] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const [pdf, setPdf] = useState<Awaited<ReturnType<typeof import('unpdf').getDocumentProxy>>>();
+  const [position, setPosition] = useState(1);
 
   useLayoutEffect(() => {
     currentZoom.current = zoom;
@@ -64,16 +66,31 @@ export default function ReferencePdfPage({ href, title, zoom, onZoom }: {
 
   useEffect(() => {
     const abort = new AbortController();
-    async function render() {
+    let loaded: typeof pdf;
+    async function load() {
       const response = await fetch(href, { signal: abort.signal });
       if (!response.ok) throw new Error('PDF unavailable');
       const bytes = new Uint8Array(await response.arrayBuffer());
       const { getDocumentProxy, registerImageDecoders } = await import('unpdf');
       await registerImageDecoders();
       if (abort.signal.aborted) return;
-      const pdf = await getDocumentProxy(bytes);
-      try {
-        const page = await pdf.getPage(1);
+      loaded = await getDocumentProxy(bytes);
+      if (abort.signal.aborted) await loaded.loadingTask.destroy();
+      else setPdf(loaded);
+    }
+    load().catch(() => { if (!abort.signal.aborted) setFailed(true); });
+    return () => {
+      abort.abort();
+      void loaded?.loadingTask.destroy().catch(() => {});
+    };
+  }, [href]);
+
+  useEffect(() => {
+    if (!pdf) return;
+    const abort = new AbortController();
+    const document = pdf;
+    async function render() {
+        const page = await document.getPage(position);
         const image = canvas.current;
         if (!image || abort.signal.aborted) return;
         const size = page.getViewport({ scale: 1 });
@@ -89,19 +106,32 @@ export default function ReferencePdfPage({ href, title, zoom, onZoom }: {
         } finally {
           abort.signal.removeEventListener('abort', cancel);
         }
-      } finally {
-        await pdf.loadingTask.destroy();
-      }
     }
     render().catch(() => { if (!abort.signal.aborted) setFailed(true); });
     return () => abort.abort();
-  }, [href]);
+  }, [pdf, position]);
 
-  return <div className="reference-pdf-viewport" ref={scroller}>
-    {failed && <p role="alert">The preview couldn’t load. Use Download referenced page below.</p>}
+  function turnPage(next: number) {
+    setRatio(undefined);
+    setFailed(false);
+    scroller.current?.scrollTo(0, 0);
+    setPosition(next);
+  }
+
+  return <div className="reference-pdf-content">
+    {pdf && pdf.numPages > 1 && <nav className="reference-pdf-pagination" aria-label="Cited pages">
+      <button type="button" className="button secondary-button" disabled={position === 1 || !ratio}
+        onClick={() => turnPage(position - 1)}>Previous</button>
+      <span role="status">{position} of {pdf.numPages}</span>
+      <button type="button" className="button secondary-button" disabled={position === pdf.numPages || !ratio}
+        onClick={() => turnPage(position + 1)}>Next</button>
+    </nav>}
+    <div className="reference-pdf-viewport" ref={scroller}>
+    {failed && <p role="alert">The preview couldn’t load. Use the download button below.</p>}
     {!ratio && !failed && <p role="status">Loading PDF…</p>}
     <div className="reference-pdf-sheet" hidden={!ratio} style={{ '--pdf-ratio': ratio, '--pdf-zoom': zoom / 100 } as CSSProperties}>
       <canvas ref={canvas} role="img" aria-label={title} />
+    </div>
     </div>
   </div>;
 }

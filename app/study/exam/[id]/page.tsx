@@ -29,6 +29,7 @@ export default async function Exam({ params, searchParams }: Props) {
   if (!paper?.exam_items.length) notFound();
   const path = `/study/exam/${id}`;
   const aircraftName = paper.study_sessions.aircraft_types?.name;
+  const regulations = paper.study_sessions.aircraft_id === null;
   const total = paper.exam_items.length;
   const answered = paper.exam_items.filter(({ option_id }) => option_id !== null).length;
 
@@ -79,8 +80,10 @@ export default async function Exam({ params, searchParams }: Props) {
           </ul>
         </section>
         <nav className="study-links" aria-label="Exam follow-up">
-          <Link href="/study/readiness">Readiness Dashboard</Link>
-          <Link href="/study/mistakes">Review mistakes</Link>
+          {regulations ? <Link href="/study/regulations">Back to regulations</Link> : <>
+            <Link href="/study/readiness">Readiness Dashboard</Link>
+            <Link href="/study/mistakes">Review mistakes</Link>
+          </>}
         </nav>
       </main>
     );
@@ -94,7 +97,7 @@ export default async function Exam({ params, searchParams }: Props) {
   return (
     <main className="shell bank">
       <div className="history-row">
-        <Link href="/study/exam">Back to exams</Link>
+        <Link href={regulations ? '/study/regulations' : '/study/exam'}>Back to exams</Link>
         {paper.deadline_at ? <ExamTimer remainingMs={Math.max(0, paper.deadline_at.getTime() - Date.now())} /> : <strong>Unlimited time</strong>}
       </div>
       <p className="eyebrow">{aircraftName ? `${aircraftName} · ` : ''}Exam · {answered} of {total} answered</p>

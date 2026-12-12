@@ -82,7 +82,7 @@ export default async function EditQuestion({ params, searchParams }: Props) {
       !link.technical_document_aircraft.technical_documents.archived_at);
   return (
     <main className="shell bank">
-      <Link href="/questions">Back to question bank</Link>
+      <Link href={question.regulations ? '/questions/regulations' : '/questions'}>Back to question bank</Link>
       <p className="eyebrow">{question.subjects.name}{question.source_qid ? ` · QID ${question.source_qid}` : ''}</p>
       <h1>Edit question</h1>
       <p>{questionTypes[question.question_type as keyof typeof questionTypes]} · {questionStatuses[question.status as keyof typeof questionStatuses]}</p>
@@ -90,8 +90,8 @@ export default async function EditQuestion({ params, searchParams }: Props) {
       {(question.status === 'draft' || (pending && reviewContent)) && <section id="publication" className="panel">
         <h2>Publish question</h2>
         {linkedPage && <p className="study-reference"><a target="_blank" rel="noopener"
-          href={appPath('/study/documents/' + linkedPage.document_id + '/file?page=' + linkedPage.pdf_page)}>
-          Open linked PDF page {linkedPage.pdf_page}
+          href={appPath('/study/documents/' + linkedPage.document_id + '/file?page=' + encodeURIComponent(linkedPage.pdf_pages ?? String(linkedPage.pdf_page)))}>
+          Open linked PDF · {linkedPage.pdf_pages ?? linkedPage.pdf_page}
         </a></p>}
         {pending && reviewContent ? <form className="field-stack" action={publishQuestionRevision}>
           <input type="hidden" name="question" value={String(id)} />
@@ -143,7 +143,7 @@ export default async function EditQuestion({ params, searchParams }: Props) {
         </select></label>
         <button className="button secondary-button">Save study settings</button>
       </form>
-      <section className="study-history panel">
+      {!question.regulations && <section className="study-history panel">
         <h2>Aircraft applicability</h2>
         <p>Original source system · {question.subjects.aircraft_types.name} · {question.subjects.name}</p>
         {question.question_applicability.filter((entry) => entry.aircraft_id !== question.subjects.aircraft_id).map((entry) => (
@@ -166,7 +166,7 @@ export default async function EditQuestion({ params, searchParams }: Props) {
             <button className="button" name="intent" value="assign">Save applicability</button>
           </form>
         ) : <p>Add a system for another variant in <Link href="/admin/aircraft">Aircraft management</Link> to share this question.</p>}
-      </section>
+      </section>}
       <section className="study-history panel">
         <h2>Linked manual pages and figures</h2>
         {current.reference && <p className="study-reference">{current.reference}</p>}
@@ -184,8 +184,8 @@ export default async function EditQuestion({ params, searchParams }: Props) {
                   <form action={removeQuestionDocument} className="study-links" key={String(link.id)}>
                     <input type="hidden" name="question" value={String(id)} />
                     <input type="hidden" name="link" value={String(link.id)} />
-                    <a href={appPath('/study/documents/' + link.document_id + '/file?page=' + link.pdf_page)} target="_blank" rel="noopener">
-                      {link.label || document.title} · Rev {document.revision} · PDF page {link.pdf_page}
+                    <a href={appPath('/study/documents/' + link.document_id + '/file?page=' + encodeURIComponent(link.pdf_pages ?? String(link.pdf_page)))} target="_blank" rel="noopener">
+                      {link.label || document.title} · Rev {document.revision} · PDF {link.pdf_pages ? 'pages ' + link.pdf_pages : 'page ' + link.pdf_page}
                     </a>
                     {document.archived_at ? <span>Archived revision</span> : link.reference_text !== (current.reference ?? '') && <span>Linked to an earlier reference</span>}
                     <button className="button secondary-button">Remove link</button>
@@ -202,7 +202,7 @@ export default async function EditQuestion({ params, searchParams }: Props) {
                     {eligible.map(({ document_id, technical_documents: manual }) =>
                       <option key={String(document_id)} value={String(document_id)}>{manual.document_type} · {manual.title} · Rev {manual.revision} · {manual.page_count} pages</option>)}
                   </select></label>
-                  <label>PDF page number<input type="number" name="page" min={1} required /></label>
+                  <label>PDF pages<input name="page" placeholder="14–16, 19" maxLength={600} required /></label>
                   <label>Link type<select name="kind"><option value="reference">Manual reference</option><option value="figure">Figure or diagram</option></select></label>
                   <label>Link label (optional)<input name="label" maxLength={120} /></label>
                   <label className="inline-choice"><input type="checkbox" name="verified" value="yes" required /> I checked the revision and PDF page in the reader.</label>
