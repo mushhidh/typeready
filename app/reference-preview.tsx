@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { Download, FileText, Minus, Plus, X } from 'lucide-react';
+import { CircleHelp, Download, FileText, Minus, Plus, X } from 'lucide-react';
 import ReferencePdfPage from './reference-pdf-page';
 
-export default function ReferencePreview({ href, title, label }: {
-  href: string; title: string; label: string;
+export default function ReferencePreview({ href, title, label, compact = false }: {
+  href: string; title: string; label: string; compact?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -29,13 +29,15 @@ export default function ReferencePreview({ href, title, label }: {
   }, [open]);
 
   return <>
-    <a className="reference-preview-link" href={href} title={title} aria-haspopup="dialog" onClick={event => {
+    <a className={compact ? 'icon-button reference-preview-icon' : 'reference-preview-link'}
+      href={href} title={title} aria-label={compact ? 'View reference PDF · ' + label : undefined} aria-haspopup="dialog" onClick={event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.current) return;
       event.preventDefault();
       setZoom(100);
       dialog.current.showModal();
       setOpen(true);
-    }}><FileText size={18} aria-hidden="true" /><span><strong>View reference PDF</strong><small>{label}</small></span></a>
+    }}>{compact ? <CircleHelp size={20} aria-hidden="true" />
+      : <><FileText size={18} aria-hidden="true" /><span><strong>View reference PDF</strong><small>{label}</small></span></>}</a>
     <dialog className="reference-preview" ref={dialog} aria-labelledby={heading} onClose={() => setOpen(false)}>
       <header>
         <h2 id={heading}>{title}</h2>
@@ -52,7 +54,7 @@ export default function ReferencePreview({ href, title, label }: {
           <button type="button" className="icon-button" aria-label="Zoom in" disabled={zoom >= 300}
             onClick={() => setZoom(value => Math.min(300, value + 25))}><Plus size={18} /></button>
         </div>
-        <a className="icon-button" href={href} download aria-label="Download referenced page" title="Download referenced page">
+        <a className="icon-button" href={href} download aria-label="Download reference PDF" title="Download reference PDF">
           <Download size={18} aria-hidden="true" />
         </a>
       </footer>

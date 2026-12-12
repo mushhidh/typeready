@@ -1,16 +1,16 @@
 import { signedInLearner } from '../../../lib/study-learner';
 import Link from 'next/link';
-import { appPath } from '../../../lib/app-path';
 import { register, signIn, signOut } from './actions';
 import { RecoverySettings } from './recovery-forms';
 import ReportLink from '../../admin/reports/report-link';
+import AircraftPicker from '../aircraft/aircraft-picker';
 
 const adminLinks = [
   ['Registered Users', '/admin/users'],
-  ['Question Bank', '/questions'],
+  ['Aircraft Systems Question Bank', '/questions'],
+  ['Rules & Regulations Question Bank', '/questions/regulations'],
   ['Add question', '/questions/new'],
   ['Technical review queue', '/questions?status=in_review'],
-  ['Import questions', '/questions/import'],
   ['AI Question Studio', '/admin/question-studio'],
   ['Document Library', '/admin/documents'],
   ['Aircraft management', '/admin/aircraft'],
@@ -30,6 +30,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   return (
     <main className="shell bank">
       <h1>Learner account</h1>
+      {(message === 'aircraft-saved' || message === 'aircraft-invalid') &&
+        <p role="status">{message === 'aircraft-saved' ? 'Aircraft saved.' : 'Choose an available aircraft.'}</p>}
+      <AircraftPicker profile />
       {learner ? (
         <>
           <form className="panel" action={signOut}>
@@ -42,7 +45,6 @@ export default async function Account({ searchParams }: { searchParams: Promise<
               <nav className="study-links" aria-label="Admin tools">
                 <ReportLink />
                 {adminLinks.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
-                <a href={appPath('/questions/export')}>Export Question Bank</a>
               </nav>
             </section>
           )}

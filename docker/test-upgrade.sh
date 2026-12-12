@@ -9,7 +9,12 @@ query() {
 }
 
 docker compose exec -T db createdb -U typeready "$upgrade_db"
-trap 'docker compose exec -T db dropdb -U typeready --if-exists "$upgrade_db"' EXIT
+release_db=typeready_release_upgrade
+cleanup() {
+  docker compose exec -T db dropdb -U typeready --if-exists "$release_db"
+  docker compose exec -T db dropdb -U typeready --if-exists "$upgrade_db"
+}
+trap cleanup EXIT
 
 git show "$baseline:database/schema.sql" | query
 for migration in $(git ls-tree -r --name-only "$baseline" -- database | grep -E '^database/0[0-9]+-.*\.sql$'); do
@@ -30,6 +35,14 @@ test "$(query -Atc "SELECT count(*) FROM information_schema.columns WHERE table_
 network="$(docker inspect "$(docker compose ps -q app)" --format '{{range $key, $_ := .NetworkSettings.Networks}}{{$key}}{{end}}')"
 docker run --rm --network "$network" -e "DATABASE_URL=${DATABASE_URL%/*}/$upgrade_db" \
   -v "$PWD:/src:ro" -w /src node:26-bookworm-slim npm run test:db
+
+docker compose exec -T db createdb -U typeready --template="$upgrade_db" "$release_db"
+export TARGET_DATABASE_URL="${DATABASE_URL%/*}/$release_db"
+docker compose run --rm --no-deps -e "DATABASE_URL=$TARGET_DATABASE_URL" app node scripts/migrate.mjs baseline
+docker compose run --rm --no-deps -e "DATABASE_URL=$TARGET_DATABASE_URL" -v "$PWD/tests:/app/tests:ro" app node tests/run-reviewed-migrations.mjs
+docker compose run --rm --no-deps -e "DATABASE_URL=$TARGET_DATABASE_URL" app node scripts/migrate.mjs apply
+docker run --rm --network "$network" -e "DATABASE_URL=$TARGET_DATABASE_URL" -v "$PWD:/src:ro" -w /src node:26-bookworm-slim npm run test:db
+test "$(docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U typeready -d "$release_db" -Atc "SELECT display_name FROM learners WHERE email = 'upgrade@example.test' AND is_admin AND NOT is_suspended")" = 'Existing admin'
 
 # The fixture uses the upgraded 017 database and tests the first future migration.
 docker run --rm --network "$network" -e "DATABASE_URL=${DATABASE_URL%/*}/$upgrade_db" \

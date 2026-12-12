@@ -3,22 +3,26 @@ import { notFound } from 'next/navigation';
 import { selectedAircraft } from '../../../lib/aircraft';
 import { appPath } from '../../../lib/app-path';
 import { database } from '../../../lib/database';
-import { documentTypes } from '../../../lib/document-format';
 import { isLocalEditor } from '../../../lib/local-access';
 import { manageDocument } from './actions';
+import UploadFile from './upload-file';
 
 const notices: Record<string, string> = {
   uploaded: 'Manual uploaded as staff only. Open it to check the revision and page numbering.',
+  batch: 'Documents uploaded as staff only. Open them to check revision and page numbering.',
   saved: 'Document settings updated.',
-  size: 'Choose a PDF up to 100 MB.',
-  invalid: 'Enter the document metadata, choose at least one variant, and confirm authorization.',
+  renamed: 'Document name updated.',
+  name: 'Enter a document name up to 160 characters.',
+  size: 'Choose nonempty PDFs up to 100 MB total.',
+  count: 'Choose between 1 and 10 PDFs.',
+  invalid: 'Choose a document type and its applicability, then confirm authorization.',
   pdf: 'The file could not be opened as a readable, unencrypted PDF.',
   exists: 'This PDF or document revision is already in the library.',
 };
 
-export default async function DocumentAdmin({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+export default async function DocumentAdmin({ searchParams }: { searchParams: Promise<{ notice?: string; row?: string }> }) {
   if (!(await isLocalEditor())) notFound();
-  const { notice } = await searchParams;
+  const { notice, row } = await searchParams;
   const db = database();
   const [aircraft, current, documents] = await Promise.all([
     db.aircraft_types.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
@@ -35,23 +39,11 @@ export default async function DocumentAdmin({ searchParams }: { searchParams: Pr
         <Link href="/questions">Question bank</Link>
       </nav>
       <h1>Manage technical documents</h1>
-      {notice && Object.hasOwn(notices, notice) && <p className="panel" role="status">{notices[notice]}</p>}
-      <form action={appPath('/admin/documents/upload')} method="post" encType="multipart/form-data" className="panel field-stack">
-        <h2>Upload a manual revision</h2>
-        <label>Title<input name="title" maxLength={160} required /></label>
-        <label>Document type<select name="type" defaultValue="FCOM">{documentTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
-        <label>Revision<input name="revision" maxLength={80} required /></label>
-        <label>Effective date<input name="effective" type="date" /></label>
-        <fieldset className="field-stack">
-          <legend>Applicable aircraft</legend>
-          {aircraft.map((variant) => <label className="inline-choice" key={String(variant.id)}>
-            <input type="checkbox" name="aircraft" value={String(variant.id)} defaultChecked={variant.id === current.id} /> {variant.name}
-          </label>)}
-        </fieldset>
-        <label>PDF file (up to 100 MB)<input name="pdf" type="file" accept=".pdf,application/pdf" required /></label>
-        <label className="inline-choice"><input type="checkbox" name="authorized" value="yes" required /> I am authorized to store and use this copy.</label>
-        <button className="button">Upload PDF</button>
-      </form>
+      {notice && Object.hasOwn(notices, notice) && <p className="panel" role="status">
+        {typeof row === 'string' && /^(?:[1-9]|10)$/.test(row) && <strong>Document {row} · </strong>}{notices[notice]}
+      </p>}
+      <UploadFile action={appPath('/admin/documents/upload')}
+        aircraft={aircraft.map(variant => ({ id: String(variant.id), name: variant.name }))} current={String(current.id)} />
       <section className="study-history">
         <h2>Stored revisions</h2>
         {documents.length ? (
@@ -61,10 +53,20 @@ export default async function DocumentAdmin({ searchParams }: { searchParams: Pr
               return (
                 <li className="panel" key={String(document.id)}>
                   <h3><Link href={`/study/documents/${document.id}`}>{document.title}</Link></h3>
-                  <p>{document.document_type} · Rev {document.revision} · {document.page_count} pages · {
+                  <p>{document.document_type} · {document.revision === 'Unknown' ? 'Revision not detected' : 'Rev ' + document.revision}
+                    {' · '}{document.effective_on ? 'Effective ' + document.effective_on.toISOString().slice(0, 10) : 'Effective date not detected'}
+                    {' · '}{document.page_count} pages · {
                     document.archived_at ? 'Archived' : document.learner_access ? 'Available to signed-in learners' : 'Staff only'
                   }</p>
-                  <p>{document.technical_document_aircraft.map((entry) => entry.aircraft_types.name).join(', ')}</p>
+                  <p>{document.technical_document_aircraft.map((entry) => entry.aircraft_types.name).join(', ') || 'Aircraft independent'}</p>
+                  <details>
+                    <summary>Rename document</summary>
+                    <form className="field-stack" action={manageDocument}>
+                      <input type="hidden" name="document" value={String(document.id)} />
+                      <label>Document name<input name="title" defaultValue={document.title} maxLength={160} required /></label>
+                      <button className="button secondary-button" name="intent" value="rename">Save name</button>
+                    </form>
+                  </details>
                   <form className="study-links" action={manageDocument}>
                     <input type="hidden" name="document" value={String(document.id)} />
                     {!document.archived_at && <button className="button secondary-button" name="intent" value={document.learner_access ? 'staff' : 'share'}>

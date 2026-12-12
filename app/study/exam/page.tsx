@@ -27,7 +27,8 @@ export default async function ExamSetup({ searchParams }: { searchParams: Promis
       orderBy: { name: 'asc' },
     }),
     email ? db.study_sessions.findMany({
-      where: { mode: 'exam', learners: { email }, exam_papers: { isNot: null }, OR: [{ aircraft_id: aircraft.id }, { finished_at: null }] },
+      where: { mode: 'exam', learners: { email }, exam_papers: { isNot: null }, aircraft_id: { not: null },
+        OR: [{ aircraft_id: aircraft.id }, { finished_at: null }] },
       select: { id: true, finished_at: true, question_ids: true, aircraft_types: { select: { name: true } } }, orderBy: { id: 'desc' }, take: 8,
     }) : [],
     questionProgress(email, aircraft.id),

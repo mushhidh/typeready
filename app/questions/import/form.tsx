@@ -9,7 +9,7 @@ function bankName(file: File | null) {
   return file ? file.name.replace(/\.(csv|xlsx|txt|pdf)$/i, '').trim().slice(0, 140) : '';
 }
 
-export default function ImportForm({ systems }: { systems: string[] }) {
+export default function ImportForm({ systems, bank }: { systems: string[]; bank: 'aircraft' | 'regulations' }) {
   const [duplicates, setDuplicates] = useState('review');
   const [source, setSource] = useState('');
   const [system, setSystem] = useState('');
@@ -19,6 +19,7 @@ export default function ImportForm({ systems }: { systems: string[] }) {
       if (file) form.set('file', file);
       form.set('source', source);
       form.set('duplicates', duplicates);
+      form.set('bank', bank);
       form.set('system', system);
       if (file && file.size > 20 * 1024 * 1024) return Promise.resolve({ message: 'Choose a file up to 20 MB.' });
       return reviewImport({ fingerprint: previous.fingerprint }, form);
@@ -27,6 +28,10 @@ export default function ImportForm({ systems }: { systems: string[] }) {
   );
   return (
     <form action={submit} className="panel field-stack">
+      {bank === 'regulations' && <p>Leave Aircraft types blank. Use the System column for the regulation topic.</p>}
+      {bank === 'regulations' && <label>Jurisdiction or issuing authority (optional)
+        <input name="authority" maxLength={120} placeholder="e.g. ICAO" />
+      </label>}
       <label>Question bank file (up to 20 MB)
         <input name="file" type="file" accept=".csv,.xlsx,.txt,.pdf" onChange={(event) => {
           const selected = event.target.files?.[0] ?? null;
@@ -38,8 +43,10 @@ export default function ImportForm({ systems }: { systems: string[] }) {
         <input name="source" value={source} onChange={(event) => setSource(event.target.value)}
           placeholder="Filled from the filename" required maxLength={140} />
       </label>
-      <label>System for numbered PDFs<select name="system" value={system} onChange={(event) => setSystem(event.target.value)}><option value="">Choose if needed</option>
-        {systems.map((name) => <option key={name}>{name}</option>)}</select></label>
+      <label>Topic for numbered PDFs{bank === 'regulations'
+        ? <input value={system} onChange={event => setSystem(event.target.value)} maxLength={120} />
+        : <select name="system" value={system} onChange={(event) => setSystem(event.target.value)}><option value="">Choose if needed</option>
+          {systems.map((name) => <option key={name}>{name}</option>)}</select>}</label>
       <label>Duplicate records in the file<select value={duplicates} onChange={(event) => setDuplicates(event.target.value)}>
         <option value="review">Show duplicates and pause</option>
         <option value="first">Keep the first occurrence</option>
@@ -53,7 +60,7 @@ export default function ImportForm({ systems }: { systems: string[] }) {
         <h2>Records needing correction ({state.issues.length})</h2>
         <ul className="missed-list">{state.issues.map(issue => <li key={issue}>{issue}</li>)}</ul>
       </section>}
-      {Boolean(state.imported) && <p><Link href="/questions?status=draft">Open imported drafts</Link> to review and publish them for Study Mode and offline downloads.</p>}
+      {Boolean(state.imported) && <p><Link href={state.regulations ? "/questions/regulations" : "/questions?status=draft"}>Open imported drafts</Link> to review and publish them.</p>}
       {!!state.duplicates?.length && <div className="field-stack">
         <h2>Duplicate records ({state.duplicates.length})</h2>
         {state.duplicates.map(({ kept, skipped, reason, keptQuestion, skippedQuestion }) =>

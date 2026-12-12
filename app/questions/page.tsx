@@ -44,7 +44,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
     db.questions.count({ where }),
     editor ? db.questions.groupBy({ by: ['status'], where: { question_applicability: { some: { aircraft_id: aircraft.id } } }, _count: { _all: true } }) : [],
     admin ? db.questions.findMany({
-      where: importedQuestions, select: { id: true }, orderBy: { id: 'asc' },
+      where: { ...importedQuestions, regulations: false }, select: { id: true }, orderBy: { id: 'asc' },
     }) : [],
     db.questions.count({ where: { status: 'published', question_applicability: { some: {
       aircraft_id: aircraft.id, subject_id: system?.id,
@@ -70,11 +70,12 @@ export default async function Questions({ searchParams }: { searchParams: Promis
   if (status) query.set('status', status);
   const pageUrl = (number: number) => '/questions?' + new URLSearchParams([...query, ['page', String(number)]]);
   return <main className="shell bank experience-screen">
-    <header className="bank-heading"><div><h1>Question Bank</h1><p>{aircraft.name} · {editor ? 'Manage your aircraft knowledge library' : 'Published questions'}</p></div>
+    <header className="bank-heading"><div><h1>Aircraft Systems Question Bank</h1><p>{aircraft.name} · {editor ? 'Manage your aircraft knowledge library' : 'Published questions'}</p></div>
       {editor && <Link className="button" href={'/questions/new?aircraft=' + aircraft.id}>Add question</Link>}
     </header>
+    <Link href="/questions/regulations">Rules &amp; Regulations bank</Link>
     {editor && <>
-      {admin && <ReportLink />}
+      {admin && <ReportLink bank="aircraft" />}
       {filters.published && /^\d{1,9}$/.test(filters.published) && <p role="status">Published {filters.published} drafts.
         {filters.skipped && /^\d{1,9}$/.test(filters.skipped) && Number(filters.skipped) > 0 && ' ' + filters.skipped + ' stayed in draft because they need corrections.'}</p>}
       {filters.notice === 'drafts-changed' && <p role="status">The draft list changed. Check the updated count and confirm again.</p>}
@@ -92,7 +93,7 @@ export default async function Questions({ searchParams }: { searchParams: Promis
         <Link href="/admin/aircraft">Aircraft</Link><Link href="/admin/taxonomy">Taxonomy</Link>
         <Link href="/admin/documents">Document Library</Link><Link href="/admin/question-studio">AI Question Studio</Link>
         {bulkDraftCount > 0 && <BulkPublish aircraft={String(aircraft.id)} name={aircraft.name} count={bulkDraftCount} />}
-        {imports.length > 0 && <DeleteImports count={imports.length} fingerprint={importDeletionFingerprint(imports.map(({ id }) => id))} />}
+        {imports.length > 0 && <DeleteImports bank="aircraft" count={imports.length} fingerprint={importDeletionFingerprint(imports.map(({ id }) => id))} />}
       </nav>
     </>}
     <form className="filters">

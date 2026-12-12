@@ -1,1 +1,12 @@
-{}
+{
+  "018-regulations-bank.sql": {
+    "mode": "manual",
+    "checksum": "0e6388dfd647848abfd061232ba9e9a81c292a835ff4c1a68c9d11c269c9dd4d",
+    "reason": "Replaces the existing question uniqueness index and permits subjects without aircraft. Stop the previous app before applying."
+  },
+  "019-multi-page-references.sql": {
+    "mode": "automatic",
+    "checksum": "11b20c7f7ebf189a7486565c4802f3b0575b0b41068896503961dfec9621ac53",
+    "reason": "Adds nullable PDF page-range fields after 018 without changing existing rows."
+  }
+}
