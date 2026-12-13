@@ -18,6 +18,7 @@ const adminLinks = [
 ] as const;
 
 const messages: Record<string, string> = {
+  'sign-in-required': 'Sign in or create an account to study and take exams.',
   invalid: 'Enter a name, a valid email address, and a password between 12 and 128 characters.',
   existing: 'An account already uses that email. Sign in below.',
   failed: 'The email or password was incorrect.',

@@ -13,7 +13,8 @@ import { revisionQueue } from '../../../lib/adaptive-learning';
 import { questionProgress } from '../../../lib/learning-progress';
 import { KnowledgeProfile } from '../revision/knowledge-profile';
 import { ConfidenceChoices } from '../revision/confidence-choices';
-import { Bookmark, ChevronLeft, CircleCheck, CircleX } from 'lucide-react';
+import { Bookmark, ChevronLeft, ChevronRight, CircleCheck, CircleX } from 'lucide-react';
+import { allSystemsFocus } from '../../../lib/all-systems-study';
 import { saveQuestionPersonal, submitAnswer } from '../actions';
 
 type Props = {
@@ -61,9 +62,10 @@ export default async function StudySession({ params, searchParams }: Props) {
 
   const base = `/study/${sessionId}`;
   const revision = session.mode === 'revision';
-  const systemName = session.subjects?.name ?? 'Mixed systems';
+  const allSystems = session.aircraft_id !== null && session.subject_id === null && session.study_focus === allSystemsFocus;
+  const systemName = session.subjects?.name ?? (allSystems ? 'All aircraft systems' : 'Mixed systems');
   const regulations = session.subjects?.aircraft_id === null || (session.aircraft_id === null && session.study_focus === 'All regulations topics');
-  const studyHeading = [regulations ? 'Rules & Regulations' : session.aircraft_types?.name, systemName, session.study_focus].filter(Boolean).join(' · ');
+  const studyHeading = [regulations ? 'Rules & Regulations' : session.aircraft_types?.name, systemName, allSystems ? null : session.study_focus].filter(Boolean).join(' · ');
   const smart = session.revision_kind === 'smart';
   const total = session.question_ids.length;
   const queue = revisionQueue(session.question_ids, session.attempts);
@@ -96,8 +98,8 @@ export default async function StudySession({ params, searchParams }: Props) {
         </section>
         <div className="study-links">
           {!regulations && <Link className="button" href="/study/progress">View progress</Link>}
-          <Link href={regulations ? '/study/regulations' : smart ? '/study/revision' : revision || missed.length ? '/study/mistakes' : '/study'}>
-            {regulations ? 'Back to regulations' : smart ? 'Smart Revision' : revision || missed.length ? 'Review mistakes' : 'Choose another system'}
+          <Link href={regulations ? '/study/regulations' : allSystems ? '/study/systems' : smart ? '/study/revision' : revision || missed.length ? '/study/mistakes' : '/study'}>
+            {regulations ? 'Back to regulations' : allSystems ? 'Back to aircraft systems' : smart ? 'Smart Revision' : revision || missed.length ? 'Review mistakes' : 'Choose another system'}
           </Link>
         </div>
       </main>
@@ -114,7 +116,7 @@ export default async function StudySession({ params, searchParams }: Props) {
       difficulty: true,
       question_type: true,
       explanation: Boolean(review),
-      source_reference: Boolean(review),
+      source_reference: true,
       answer_options: {
         orderBy: { id: 'asc' },
         select: { id: true, answer_text: true, is_correct: Boolean(review) },
@@ -125,7 +127,7 @@ export default async function StudySession({ params, searchParams }: Props) {
   const prompt = savedFeedback?.prompt ?? question?.prompt;
   const explanation = savedFeedback ? savedFeedback.explanation : question?.explanation;
   const reference = savedFeedback ? savedFeedback.reference : question?.source_reference;
-  const references = review ? await visibleQuestionDocuments([questionId], session.aircraft_id) : [];
+  const references = await visibleQuestionDocuments([questionId], session.aircraft_id);
   const storedOptions = savedFeedback?.options ?? question?.answer_options.map(({ id, answer_text, is_correct }) =>
     ({ id: String(id), text: answer_text, correct: is_correct })) ?? [];
   const type = savedFeedback?.type ?? question?.question_type ?? 'single';
@@ -142,9 +144,9 @@ export default async function StudySession({ params, searchParams }: Props) {
     FROM (SELECT 1) AS current_question
     LEFT JOIN question_personal p ON p.learner_id = ${session.learner_id} AND p.question_id = ${questionId}
   `;
-  const back = regulations ? '/study/regulations' : smart ? '/study/revision' : revision ? '/study/mistakes' : '/study';
-  const previous = session.question_ids[position - 2];
-  const previousUrl = previous === undefined ? back : base + '?review=' + previous;
+  const previous = position > 1 ? session.question_ids[position - 2] : undefined;
+  const previousUrl = previous !== undefined && session.attempts.some(attempt => attempt.question_id === previous && !attempt.is_retry)
+    ? base + '?review=' + previous : null;
   const nextReview = !retry && position < answered ? session.question_ids[position] : undefined;
   const difficulty = question?.difficulty;
   const personalIds = <>
@@ -157,7 +159,7 @@ export default async function StudySession({ params, searchParams }: Props) {
   return (
     <main className="shell bank study-screen experience-screen">
       <header className="question-top">
-        <Link href={previousUrl} className="icon-button" aria-label={previous ? 'Previous question' : 'Back to study tools'}><ChevronLeft aria-hidden="true" /></Link>
+        <Link href="/study/readiness" className="icon-button" aria-label="Back to Home"><ChevronLeft aria-hidden="true" /></Link>
         <div><strong>{smart ? 'Smart Revision' : revision ? 'Mistake review' : 'Study Mode'}</strong><span>{systemName}</span></div>
         <form action={saveQuestionPersonal}>{personalIds}
           <button className="icon-button" name="bookmark" value={personal?.bookmarked ? 'no' : 'yes'} aria-label={personal?.bookmarked ? 'Remove bookmark' : 'Bookmark question'}>
@@ -174,7 +176,6 @@ export default async function StudySession({ params, searchParams }: Props) {
       </div>
       <QuestionImage id={questionId} />
       {review ? (
-        <div>
           <ol className="study-choices">
             {options.map((option, index) => (
               <li key={option.id} data-correct={Boolean(option.correct)} data-selected={selected.has(option.id)}>
@@ -186,22 +187,6 @@ export default async function StudySession({ params, searchParams }: Props) {
               </li>
             ))}
           </ol>
-          <div className="study-feedback-tools">
-            {explanation && <details className="panel study-explanation"><summary>Explanation</summary><p>{explanation}</p></details>}
-            <ReferenceLinks original={reference} links={references} compact />
-          </div>
-          {!regulations && <nav className="study-links"><Link href={'/study/tutor?question=' + questionId}>Ask the Tutor</Link><Link href={questionSystem ? '/study/systems?system=' + questionSystem : '/study/systems'}>System diagrams and concepts</Link></nav>}
-          {knowledge && <section className="experience-card adaptive-decision">
-            <h3>{retry ? 'Practice retry' : !review.is_correct ? review.confidence === 'confident' ? 'High-priority misconception' : 'Review this again'
-              : review.confidence === 'guessing' || review.confidence === 'unsure' ? 'Knowledge not yet secured' : 'Knowledge reinforced'}</h3>
-            {retry ? <p>Your first result remains in the session score. Independent review is still scheduled.</p>
-              : !review.is_correct && <p>This question returns after the remaining questions in this session.</p>}
-            <KnowledgeProfile question={knowledge} />
-          </section>}
-          <Link className="button study-next" href={nextReview ? base + '?review=' + nextReview : base}>
-            {session.finished_at && !nextReview ? 'View session results' : 'Next question'}
-          </Link>
-        </div>
       ) : (
         <form action={submitAnswer} className="study-answer-form" key={String(questionId) + ':' + retry}>
           <input type="hidden" name="session" value={String(sessionId)} />
@@ -221,6 +206,32 @@ export default async function StudySession({ params, searchParams }: Props) {
           <ConfidenceChoices />
         </form>
       )}
+      {review && <div>
+        {!regulations && <nav className="study-links"><Link href={'/study/tutor?question=' + questionId}>Ask the Tutor</Link><Link href={questionSystem ? '/study/systems?system=' + questionSystem : '/study/systems'}>System diagrams and concepts</Link></nav>}
+        {knowledge && <section className="experience-card adaptive-decision">
+          <h3>{retry ? 'Practice retry' : !review.is_correct ? review.confidence === 'confident' ? 'High-priority misconception' : 'Review this again'
+            : review.confidence === 'guessing' || review.confidence === 'unsure' ? 'Knowledge not yet secured' : 'Knowledge reinforced'}</h3>
+          {retry ? <p>Your first result remains in the session score. Independent review is still scheduled.</p>
+            : !review.is_correct && <p>This question returns after the remaining questions in this session.</p>}
+          <KnowledgeProfile question={knowledge} />
+        </section>}
+      </div>}
+      <nav className="study-question-navigation" aria-label="Study question navigation">
+        {previousUrl ? <Link className="icon-button" href={previousUrl} aria-label="Previous question" title="Previous question">
+          <ChevronLeft aria-hidden="true" />
+        </Link> : <button className="icon-button" type="button" aria-label="Previous question" disabled><ChevronLeft aria-hidden="true" /></button>}
+        <div className="study-question-reference" hidden={!review}>
+          <ReferenceLinks key={String(questionId)} original={reference} links={references} compact />
+        </div>
+        {review ? <Link className="icon-button" href={nextReview ? base + '?review=' + nextReview : base}
+          aria-label={session.finished_at && !nextReview ? 'View session results' : 'Next question'}
+          title={session.finished_at && !nextReview ? 'View session results' : 'Next question'}>
+          <ChevronRight aria-hidden="true" />
+        </Link> : <button className="icon-button" type="button" aria-label="Next question" disabled><ChevronRight aria-hidden="true" /></button>}
+      </nav>
+      {review && explanation && <details className="panel study-explanation">
+        <summary>Explanation</summary><p>{explanation}</p>
+      </details>}
       <details className="panel question-notes">
         <summary>Personal notes{personal?.note ? ' · saved' : ''}</summary>
         <form className="tools-form" action={saveQuestionPersonal}>

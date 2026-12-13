@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Download } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { selectedAircraft } from '../../../lib/aircraft';
 import { appPath } from '../../../lib/app-path';
@@ -52,7 +53,13 @@ export default async function DocumentAdmin({ searchParams }: { searchParams: Pr
               const missing = aircraft.filter((variant) => !document.technical_document_aircraft.some((entry) => entry.aircraft_id === variant.id));
               return (
                 <li className="panel" key={String(document.id)}>
-                  <h3><Link href={`/study/documents/${document.id}`}>{document.title}</Link></h3>
+                  <div className="admin-document-heading">
+                    <h3><Link href={`/study/documents/${document.id}`}>{document.title}</Link></h3>
+                    <a className="icon-button" href={appPath(`/study/documents/${document.id}/file?download=1`)}
+                      download aria-label={`Download ${document.title}`} title="Download PDF">
+                      <Download size={18} aria-hidden="true" />
+                    </a>
+                  </div>
                   <p>{document.document_type} · {document.revision === 'Unknown' ? 'Revision not detected' : 'Rev ' + document.revision}
                     {' · '}{document.effective_on ? 'Effective ' + document.effective_on.toISOString().slice(0, 10) : 'Effective date not detected'}
                     {' · '}{document.page_count} pages · {

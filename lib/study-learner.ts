@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { database } from './database';
 import { appPath, secureCookies } from './app-path';
 
@@ -25,14 +26,14 @@ export async function signedInLearner() {
   const token = (await cookies()).get(accountCookie)?.value;
   if (!token || !validToken.test(token)) return null;
   const login = await database().learner_logins.findFirst({
-    where: { token_hash: tokenHash(token), expires_at: { gt: new Date() }, learners: { is_suspended: false } },
+    where: { token_hash: tokenHash(token), expires_at: { gt: new Date() }, learners: { is_suspended: false, password_hash: { not: null } } },
     select: { learners: { select: { id: true, email: true, display_name: true, is_admin: true, recovery_hash: true } } },
   });
   return login?.learners ?? null;
 }
 
 export async function learnerEmail() {
-  return (await signedInLearner())?.email ?? await guestEmail();
+  return (await studyLearner()).email;
 }
 
 export async function setAccountLogin(learnerId: bigint, verifiedPassword?: string) {
@@ -69,21 +70,7 @@ export async function clearGuestCookie() {
 }
 
 export async function studyLearner() {
-  const db = database();
-  const email = await learnerEmail();
-  const existing = email && await db.learners.findUnique({ where: { email } });
-  if (existing) return existing;
-
-  const token = randomBytes(32).toString('hex');
-  const learner = await db.learners.create({
-    data: { email: localEmail(token), display_name: 'Local learner' },
-  });
-  (await cookies()).set(cookieName, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: secureCookies,
-    path: appPath('/study'),
-    maxAge: 60 * 60 * 24 * 365,
-  });
+  const learner = await signedInLearner();
+  if (!learner) redirect('/study/account?message=sign-in-required');
   return learner;
 }

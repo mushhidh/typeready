@@ -5,12 +5,15 @@ import { visibleQuestionDocuments } from '../../../lib/technical-documents';
 import ReferenceLinks from '../../reference-links';
 import { atrCode } from '../../../lib/atr';
 import ElectricalDiagram from './electrical-diagram';
-import { BookOpen, Circle, Droplets, Fan, Flame, Fuel, Gauge, Plane, Search, SlidersHorizontal, Snowflake, Wind, Zap } from 'lucide-react';
+import { ArrowRight, BookOpen, Circle, Droplets, Fan, Flame, Fuel, Gauge, Plane, Search, SlidersHorizontal, Snowflake, Wind, Zap } from 'lucide-react';
 import { bySubtopic, bySystem, questionProgress } from '../../../lib/learning-progress';
 import { learnerEmail } from '../../../lib/study-learner';
 import { masteryTone } from '../../../lib/study-experience';
 import { studyPriority, studyRecommendations } from '../../../lib/study-priority';
-import { startSmartRevision } from '../actions';
+import { startAllSystems, startSmartRevision } from '../actions';
+import { activeAllSystems } from '../../../lib/all-systems-study';
+import { database } from '../../../lib/database';
+import StudyProgressCard from '../study-progress-card';
 import type { CSSProperties } from 'react';
 
 function systemIcon(name: string) {
@@ -31,7 +34,17 @@ export default async function Systems({ searchParams }: { searchParams: Promise<
   const [aircraft, query] = await Promise.all([selectedAircraft(), searchParams]);
   const system = formId(query.system);
   const search = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : '';
-  const questions = await questionProgress(await learnerEmail(), aircraft.id);
+  const email = await learnerEmail();
+  const [questions, ongoing] = await Promise.all([
+    questionProgress(email, aircraft.id),
+    !system && email ? database().study_sessions.findFirst({
+      where: { ...activeAllSystems(aircraft.id), learners: { email } },
+      select: { id: true, question_ids: true, _count: { select: { attempts: { where: { is_retry: false } } } } },
+      orderBy: { id: 'desc' },
+    }) : null,
+  ]);
+  const correct = questions.filter(question => question.firstCorrect === true).length;
+  const incorrect = questions.filter(question => question.firstCorrect === false).length;
   const progress = bySystem(questions);
   const systemQuestions = questions.filter((entry) => entry.subjectId === system);
   const topics = bySubtopic(systemQuestions);
@@ -58,6 +71,16 @@ export default async function Systems({ searchParams }: { searchParams: Promise<
         <Link href="/study/systems/cockpit-tour">Cockpit tour</Link>
       </nav> : <>
         <Link className="aircraft-switch" href="/study/aircraft"><Plane size={20} aria-hidden="true" />{aircraft.name}<span aria-hidden="true">⌄</span></Link>
+        <div className="regulations-dashboard systems-dashboard">
+          <StudyProgressCard total={questions.length} correct={correct} incorrect={incorrect} details="/study/progress" />
+          {(questions.length > 0 || ongoing) && <form action={startAllSystems} className="panel regulations-study-all">
+            <h2>Study All Systems</h2>
+            <p>{ongoing ? `${ongoing._count.attempts} of ${ongoing.question_ids.length} questions answered`
+              : `Practice all ${questions.length} published questions in random order.`}</p>
+            {ongoing ? <Link className="button" href={'/study/' + ongoing.id}>Resume Study <ArrowRight size={18} aria-hidden="true" /></Link>
+              : <button className="button">Start Studying <ArrowRight size={18} aria-hidden="true" /></button>}
+          </form>}
+        </div>
         <form className="system-search" role="search">
           <input name="q" type="search" placeholder="Search systems" aria-label="Search aircraft systems" defaultValue={search} />
           <button className="icon-button" aria-label="Search"><Search size={21} aria-hidden="true" /></button>

@@ -15,6 +15,36 @@ import { questionContent } from '../../lib/question-content';
 import { recordAttempt } from '../../lib/record-attempt';
 import { shuffle, studyConfidence, validResponseTime } from '../../lib/study-experience';
 import { resolveFocus } from '../../lib/study-focus';
+import { activeAllSystems, activeRegulationsStudy, allSystemsFocus, allRegulationsFocus } from '../../lib/all-systems-study';
+
+export async function startAllSystems() {
+  return startBankStudy(false);
+}
+
+async function startBankStudy(regulations: boolean) {
+  const aircraft = regulations ? null : await selectedAircraft();
+  const learner = await studyLearner();
+  const id = await database().$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM learners WHERE id = ${learner.id} FOR UPDATE`;
+    const existing = await tx.study_sessions.findFirst({
+      where: { ...(aircraft ? activeAllSystems(aircraft.id) : activeRegulationsStudy), learner_id: learner.id },
+      select: { id: true }, orderBy: { id: 'desc' },
+    });
+    if (existing) return existing.id;
+    const questions = await tx.questions.findMany({
+      where: { status: 'published', regulations, ...(aircraft && { question_applicability: { some: { aircraft_id: aircraft.id } } }) },
+      select: { id: true }, orderBy: { id: 'asc' },
+    });
+    if (!questions.length) return null;
+    const session = await tx.study_sessions.create({
+      data: { learner_id: learner.id, aircraft_id: aircraft?.id ?? null, mode: 'study', study_focus: regulations ? allRegulationsFocus : allSystemsFocus,
+        question_ids: shuffle(questions.map(question => question.id)) },
+      select: { id: true },
+    });
+    return session.id;
+  });
+  redirect(id === null ? (regulations ? '/study/regulations' : '/study/systems') : '/study/' + id);
+}
 
 async function openSession(
   learnerId: bigint, aircraftId: bigint | null, subjectId: bigint | null, questionIds: bigint[],
@@ -35,11 +65,11 @@ async function openSession(
 
 export async function startStudy(form: FormData) {
   if (form.get('bank') === 'regulations') {
-    const all = form.get('scope') === 'all';
+    if (form.get('scope') === 'all') return startBankStudy(true);
     const focus = form.get('regulationFocus');
     const [subject, subtopic, concept] = typeof focus === 'string' ? focus.split('\u001f') : [form.get('subject')];
-    const subjectId = all ? null : parseId(subject);
-    if (!all && !subjectId) redirect('/study/regulations?notice=filter');
+    const subjectId = parseId(subject);
+    if (!subjectId) redirect('/study/regulations?notice=filter');
     const email = await learnerEmail();
     const filter = form.get('filter');
     const rawDifficulty = form.get('difficulty');
@@ -69,8 +99,8 @@ export async function startStudy(form: FormData) {
     if (!questions.length) redirect('/study/regulations?notice=filter#regulations-focus');
     const learner = await studyLearner();
     const ids = questions.map(({ id }) => id);
-    await openSession(learner.id, null, subjectId, all || form.get('shuffleQuestions') === 'yes' ? shuffle(ids) : ids, {
-      mode: 'study', focus: all ? 'All regulations topics' : typeof concept === 'string' && concept ? concept
+    await openSession(learner.id, null, subjectId, form.get('shuffleQuestions') === 'yes' ? shuffle(ids) : ids, {
+      mode: 'study', focus: typeof concept === 'string' && concept ? concept
         : typeof subtopic === 'string' && subtopic ? subtopic : undefined,
       shuffleAnswers: form.get('shuffleAnswers') === 'yes',
     });
