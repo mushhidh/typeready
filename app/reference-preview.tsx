@@ -8,9 +8,25 @@ export default function ReferencePreview({ href, title, label, compact = false }
   href: string; title: string; label: string; compact?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const heading = useId();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [expanded, setExpanded] = useState(false);
+  const [dragHeight, setDragHeight] = useState<number>();
+  const drag = useRef<{ y: number; height: number } | null>(null);
+
+  function closePreview() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.current?.close();
+    else setClosing(true);
+  }
+
+  useEffect(() => {
+    if (!closing) return;
+    const fallback = window.setTimeout(() => dialog.current?.close(), 350);
+    return () => window.clearTimeout(fallback);
+  }, [closing]);
 
   useEffect(() => {
     if (!open) return;
@@ -30,22 +46,54 @@ export default function ReferencePreview({ href, title, label, compact = false }
 
   return <>
     <a className={compact ? 'icon-button reference-preview-icon' : 'reference-preview-link'}
-      href={href} title={title} aria-label={compact ? 'View reference PDF · ' + label : undefined} aria-haspopup="dialog" onClick={event => {
+      href={href} title={title} aria-label={compact ? 'View reference PDF · ' + label : undefined}
+      aria-haspopup="dialog" onClick={event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.current) return;
       event.preventDefault();
-      setZoom(100);
+      if (dialog.current.open) return;
+      if (!compact) setZoom(100);
       dialog.current.showModal();
+      closeButton.current?.focus({ preventScroll: true });
       setOpen(true);
     }}>{compact ? <CircleHelp size={20} aria-hidden="true" />
       : <><FileText size={18} aria-hidden="true" /><span><strong>View reference PDF</strong><small>{label}</small></span></>}</a>
-    <dialog className="reference-preview" ref={dialog} aria-labelledby={heading} onClose={() => setOpen(false)}>
+    <dialog className={compact ? 'reference-preview reference-preview-study' : 'reference-preview'}
+      ref={dialog} aria-labelledby={heading} data-expanded={expanded} data-closing={closing} style={dragHeight ? { height: dragHeight } : undefined}
+      onCancel={event => { event.preventDefault(); closePreview(); }}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === 'reference-slide-down') event.currentTarget.close();
+      }}
+      onClose={() => { setOpen(false); setClosing(false); setExpanded(false); setDragHeight(undefined); drag.current = null; }}>
       <header>
-        <h2 id={heading}>{title}</h2>
-        <form method="dialog"><button autoFocus className="icon-button" aria-label="Close PDF preview" title="Close">
+        <h2 id={heading}>{compact ? <button type="button" className="reference-sheet-title"
+        aria-label={title + (expanded ? ' · Reduce PDF card' : ' · Expand PDF card')} aria-expanded={expanded}
+        onClick={event => { if (event.detail === 0) setExpanded(value => !value); }}
+        onPointerDown={event => {
+          if (event.button !== 0 || !event.isPrimary || !dialog.current) return;
+          event.preventDefault();
+          drag.current = { y: event.clientY, height: dialog.current.offsetHeight };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          if (!drag.current || !event.isPrimary) return;
+          const height = drag.current.height + drag.current.y - event.clientY;
+          setDragHeight(Math.max(window.innerHeight * .5, Math.min(window.innerHeight * .94, height)));
+        }}
+        onPointerUp={event => {
+          if (!drag.current || !event.isPrimary) return;
+          const delta = drag.current.y - event.clientY;
+          setExpanded(value => Math.abs(delta) < 8 ? !value : delta > 0);
+          drag.current = null;
+          setDragHeight(undefined);
+        }}
+        onLostPointerCapture={() => { drag.current = null; setDragHeight(undefined); }}>
+        {title}
+      </button> : title}</h2>
+        <button ref={closeButton} type="button" className="icon-button" aria-label="Close PDF preview" title="Close" onClick={closePreview}>
           <X size={18} aria-hidden="true" />
-        </button></form>
+        </button>
       </header>
-      {open && <ReferencePdfPage href={href} title={title} zoom={zoom} onZoom={setZoom} />}
+      {(compact || open) && <ReferencePdfPage key={href} href={href} title={title} zoom={zoom} onZoom={setZoom} />}
       <footer>
         <div className="reference-zoom" role="group" aria-label="PDF zoom">
           <button type="button" className="icon-button" aria-label="Zoom out" disabled={zoom <= 50}

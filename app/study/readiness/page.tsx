@@ -6,7 +6,7 @@ import { database } from '../../../lib/database';
 import { questionProgress, recentExamScores } from '../../../lib/learning-progress';
 import { studyReadiness } from '../../../lib/adaptive-learning';
 import { studyRecommendations } from '../../../lib/study-priority';
-import { guestEmail, signedInLearner } from '../../../lib/study-learner';
+import { studyLearner } from '../../../lib/study-learner';
 
 const studyTimeZone = 'Asia/Karachi';
 const dayMs = 24 * 60 * 60 * 1000;
@@ -25,8 +25,9 @@ function studyStreak(days: string[], today: string) {
 }
 
 export default async function Readiness() {
-  const [learner, aircraft] = await Promise.all([signedInLearner(), selectedAircraft()]);
-  const email = learner?.email ?? await guestEmail();
+  const learner = await studyLearner();
+  const aircraft = await selectedAircraft();
+  const email = learner.email;
   const questions = await questionProgress(email, aircraft.id);
   const db = database();
   const [latest, scores, activities] = await Promise.all([

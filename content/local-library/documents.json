@@ -1,0 +1,172 @@
+{
+  "documents": [
+    {
+      "id": "3",
+      "title": "ATR 72-600 Flight Crew Operating Manual",
+      "document_type": "FCOM",
+      "revision": "79.0",
+      "effective_on": null,
+      "original_filename": "ATR FCOM REV79.0.pdf",
+      "page_count": 2822,
+      "byte_length": 56536456,
+      "sha256": "705298895c324f6e615aad3462cc594fa5226d6afdb036c756206f468863455e",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/3-atr-fcom-rev79-0.pdf"
+    },
+    {
+      "id": "10",
+      "title": "MCAR-11",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR-11.pdf",
+      "page_count": 101,
+      "byte_length": 1435349,
+      "sha256": "b2a55ffb5e0872b177f896453f62a59fa38c66e0e5add5fd9a214a723d78f47d",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/10-mcar-11.pdf"
+    },
+    {
+      "id": "11",
+      "title": "MCAR-12",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR-12.pdf",
+      "page_count": 25,
+      "byte_length": 657164,
+      "sha256": "47aca3f07ec2a3f52e84f3e2c40ca3ebce73d1516e3fe24b54b3997685d08b83",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/11-mcar-12.pdf"
+    },
+    {
+      "id": "12",
+      "title": "MCAR-47",
+      "document_type": "FCOM",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR-47.pdf",
+      "page_count": 17,
+      "byte_length": 431825,
+      "sha256": "f975bb0b5251344989c27b8b8f5a75857450166c765d02713f7255ea372433f1",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/12-mcar-47.pdf"
+    },
+    {
+      "id": "13",
+      "title": "MCAR-Aircrew",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR-Aircrew.pdf",
+      "page_count": 363,
+      "byte_length": 2980231,
+      "sha256": "37ac7ecde478e280c7c5df43c0b2a3abe13c93db946122882356eef3b47db994",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/13-mcar-aircrew.pdf"
+    },
+    {
+      "id": "14",
+      "title": "MCAR 2 - Rules of the air",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR 2 – Rules of the Air.pdf",
+      "page_count": 74,
+      "byte_length": 4613364,
+      "sha256": "426f0b5d235275a683bdaab089dfd9d5132c1bc6fe14d22a8cf6835283ac0ba9",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/14-mcar-2-rules-of-the-air.pdf"
+    },
+    {
+      "id": "15",
+      "title": "MCAR1-Definistions",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR 1 – Definitions and Abbreviations.pdf",
+      "page_count": 130,
+      "byte_length": 1260401,
+      "sha256": "e1f6c2f5f9c92945aab75ac4a1a6a84d4f5017ba8d8c270db90a5e07697fd1cc",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/15-mcar-1-definitions-and-abbreviations.pdf"
+    },
+    {
+      "id": "16",
+      "title": "MCAR-Air Operations",
+      "document_type": "Other",
+      "revision": "Latest",
+      "effective_on": null,
+      "original_filename": "MCAR-Air Operations.pdf",
+      "page_count": 76,
+      "byte_length": 1183683,
+      "sha256": "15c55df425a187170c39e61373bc65a89acb9cc23aeaa24a34d931539facc84a",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/16-mcar-air-operations.pdf"
+    },
+    {
+      "id": "19",
+      "title": "MCAR-18",
+      "document_type": "Other",
+      "revision": "Unknown",
+      "effective_on": null,
+      "original_filename": "MCAR-18.pdf",
+      "page_count": 26,
+      "byte_length": 632105,
+      "sha256": "ec886f6a5be8a9dae9e120b2e68dcd32c508f8d41f6d72bdcc151af9cb541356",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/19-mcar-18.pdf"
+    },
+    {
+      "id": "20",
+      "title": "MCAR-ORO",
+      "document_type": "Other",
+      "revision": "Unknown",
+      "effective_on": null,
+      "original_filename": "MCAR-ORO.pdf",
+      "page_count": 507,
+      "byte_length": 5165405,
+      "sha256": "17184dd865c073442688899ca04aa6272b6b90071e9276d5fc7cbe25e1be985a",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/20-mcar-oro.pdf"
+    },
+    {
+      "id": "21",
+      "title": "MCAR-CAT",
+      "document_type": "Other",
+      "revision": "Unknown",
+      "effective_on": null,
+      "original_filename": "MCAR-CAT.pdf",
+      "page_count": 560,
+      "byte_length": 6823260,
+      "sha256": "5e24b89a1e149b80b65235f78c346fae3cb9c32d4faa2fe123df879d61205e11",
+      "learner_access": true,
+      "archived_at": null,
+      "file": "documents/21-mcar-cat.pdf"
+    }
+  ],
+  "aircraftLinks": [
+    {
+      "document_id": "3",
+      "aircraft_id": "1"
+    },
+    {
+      "document_id": "14",
+      "aircraft_id": "1"
+    },
+    {
+      "document_id": "19",
+      "aircraft_id": "1"
+    }
+  ]
+}

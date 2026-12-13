@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, CircleX, ClipboardList } from 'lucide-react';
+import { ArrowRight, BookOpen, ClipboardList } from 'lucide-react';
+import StudyProgressCard from '../study-progress-card';
 import { database } from '../../../lib/database';
 import { learnerEmail } from '../../../lib/study-learner';
 import { finalizeExpiredExams } from '../../../lib/exams';
@@ -9,18 +9,19 @@ import { regulationsProgress } from '../../../lib/regulations-progress';
 import { StudyFilters } from '../study-options';
 import { startStudy } from '../actions';
 import { startExam } from '../exam/actions';
+import { activeRegulationsStudy, allRegulationsFocus } from '../../../lib/all-systems-study';
 
 export default async function RegulationsStudy({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const db = database();
   const email = await learnerEmail();
   await finalizeExpiredExams(email);
-  const [topics, sessions, query, progress, focusRows] = await Promise.all([
+  const [topics, sessions, query, progress, focusRows, ongoing] = await Promise.all([
     db.subjects.findMany({ where: { aircraft_id: null, questions: { some: { status: 'published', regulations: true } } },
       orderBy: { name: 'asc' }, select: { id: true, name: true,
         _count: { select: { questions: { where: { status: 'published', regulations: true } } } } } }),
     email ? db.study_sessions.findMany({ where: { aircraft_id: null, learners: { email },
       OR: [{ mode: 'exam', exam_papers: { isNot: null } }, { mode: 'study', subjects: { aircraft_id: null } },
-        { mode: 'study', study_focus: 'All regulations topics' }] },
+        { mode: 'study', study_focus: allRegulationsFocus }] },
       orderBy: { id: 'desc' }, take: 10, select: { id: true, mode: true, study_focus: true, finished_at: true, subjects: { select: { name: true } },
         question_ids: true, _count: { select: { attempts: { where: { is_correct: true, is_retry: false } } } } } }) : [],
     searchParams,
@@ -29,30 +30,20 @@ export default async function RegulationsStudy({ searchParams }: { searchParams:
       select: { subject_id: true, subtopic: true, regulation_concept: true },
       distinct: ['subject_id', 'subtopic', 'regulation_concept'],
       orderBy: [{ subtopic: 'asc' }, { regulation_concept: 'asc' }] }),
+    db.study_sessions.findFirst({
+      where: { ...activeRegulationsStudy, learners: { email } },
+      orderBy: { id: 'desc' },
+      select: { id: true, question_ids: true, subjects: { select: { name: true } },
+        _count: { select: { attempts: { where: { is_retry: false } } } } },
+    }),
   ]);
   const total = topics.reduce((sum, topic) => sum + topic._count.questions, 0);
   const correct = progress.reduce((sum, topic) => sum + topic.correct, 0);
   const incorrect = progress.reduce((sum, topic) => sum + topic.incorrect, 0);
-  const studied = correct + incorrect;
-  const complete = total ? Math.round(studied / total * 100) : 0;
-  const stats = [
-    { label: 'Studied', value: studied, Icon: BookOpen, tone: 'studied' },
-    { label: 'Correct', value: correct, Icon: CheckCircle2, tone: 'correct' },
-    { label: 'Incorrect', value: incorrect, Icon: CircleX, tone: 'incorrect' },
-  ];
   return <main className="shell bank regulations-dashboard">
     <Link href="/study">← Study Mode</Link>
     <h1>Rules &amp; Regulations</h1>
-    <section className="panel regulations-progress">
-      <header><h2>Your Progress</h2>{total > 0 && <a href="#regulations-details">View details <ArrowRight size={16} aria-hidden="true" /></a>}</header>
-      <div className="regulations-metrics">
-        <div className="regulations-ring" style={{ '--percent': complete + '%' } as CSSProperties}
-          role="img" aria-label={complete + '% complete'}><div><strong>{complete}%</strong><small>Complete</small></div></div>
-        <div className="regulations-stats">{stats.map(({ label, value, Icon, tone }) => <div key={label} data-tone={tone}>
-          <Icon size={22} aria-hidden="true" /><strong>{value}</strong><small>{label}</small>
-        </div>)}</div>
-      </div>
-    </section>
+    <StudyProgressCard total={total} correct={correct} incorrect={incorrect} details="#regulations-details" />
     {!total && <p>No regulations questions have been published yet.</p>}
     {query.notice && <p className="panel" role="status">{query.notice === 'filter'
       ? 'No questions match those filters.' : 'Choose a question count within the available bank.'}</p>}
@@ -60,9 +51,11 @@ export default async function RegulationsStudy({ searchParams }: { searchParams:
       <div className="regulations-grid regulations-actions">
         <form action={startStudy} className="panel regulations-study-all">
           <header><span className="regulations-icon"><BookOpen aria-hidden="true" /></span>
-            <div><h2>Study All Topics</h2><p>Practice all {total} published questions.</p></div></header>
+            <div><h2>{ongoing?.subjects?.name ?? 'Study All Topics'}</h2>
+              <p>{ongoing ? `${ongoing._count.attempts} of ${ongoing.question_ids.length} questions answered` : `Practice all ${total} published questions.`}</p></div></header>
           <input type="hidden" name="bank" value="regulations" /><input type="hidden" name="scope" value="all" />
-          <button className="button">Start Studying <ArrowRight size={18} aria-hidden="true" /></button>
+          {ongoing ? <Link className="button" href={'/study/' + ongoing.id}>Resume Study <ArrowRight size={18} aria-hidden="true" /></Link>
+            : <button className="button">Start Studying <ArrowRight size={18} aria-hidden="true" /></button>}
         </form>
         <section className="panel regulations-exam">
           <header><span className="regulations-icon"><ClipboardList aria-hidden="true" /></span>

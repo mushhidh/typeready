@@ -3,8 +3,10 @@ import { selectedAircraft } from '../../../lib/aircraft';
 import { database } from '../../../lib/database';
 import { questionContent } from '../../../lib/question-content';
 import { validOptions } from '../../../lib/question-bank';
+import { studyLearner } from '../../../lib/study-learner';
 
 export async function GET(request: Request) {
+  await studyLearner();
   const query = new URL(request.url).searchParams;
   const db = database();
   const variant = parseId(query.get('aircraft'));

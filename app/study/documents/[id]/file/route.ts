@@ -14,7 +14,8 @@ async function respond(request: Request, { params }: Context, head = false) {
   const document = id === null ? null : await viewableDocument(id);
   if (!document) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
 
-  const requested = new URL(request.url).searchParams.get('page');
+  const query = new URL(request.url).searchParams;
+  const requested = query.get('page');
   const pages = requested === null ? null : pdfPages(requested, document.page_count);
   if (requested !== null && pages === null) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
 
@@ -48,7 +49,8 @@ async function respond(request: Request, { params }: Context, head = false) {
   const filename = pages === null ? document.original_filename
     : document.original_filename.replace(/\.pdf$/i, '') + (pages.length === 1 ? '-page-' + pages[0] : '-selected-pages') + '.pdf';
   const original = encodeURIComponent(filename).replace(/'/g, '%27');
-  headers.set('Content-Disposition', `inline; filename="manual.pdf"; filename*=UTF-8''${original}`);
+  const disposition = query.get('download') === '1' ? 'attachment' : 'inline';
+  headers.set('Content-Disposition', `${disposition}; filename="manual.pdf"; filename*=UTF-8''${original}`);
   if (bytes.partial) headers.set('Content-Range', `bytes ${bytes.from}-${bytes.to}/${size}`);
   headers.set('Content-Length', String(bytes.to - bytes.from + 1));
   const status = bytes.partial ? 206 : 200;

@@ -1,0 +1,1354 @@
+{
+  "aircraft_manufacturers": [
+    {
+      "id": "1",
+      "name": "ATR"
+    }
+  ],
+  "aircraft_families": [
+    {
+      "id": "1",
+      "manufacturer_id": "1",
+      "name": "ATR 42/72"
+    }
+  ],
+  "aircraft_types": [
+    {
+      "id": "1",
+      "code": "ATR72-600",
+      "name": "ATR42/72-600",
+      "family_id": "1"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "1",
+      "aircraft_id": "1",
+      "name": "Air conditioning"
+    },
+    {
+      "id": "11",
+      "aircraft_id": "1",
+      "name": "Pressurization"
+    },
+    {
+      "id": "21",
+      "aircraft_id": "1",
+      "name": "Auto flight"
+    },
+    {
+      "id": "31",
+      "aircraft_id": "1",
+      "name": "Fuel"
+    },
+    {
+      "id": "41",
+      "aircraft_id": "1",
+      "name": "Dimensions and areas"
+    },
+    {
+      "id": "51",
+      "aircraft_id": "1",
+      "name": "Communications"
+    },
+    {
+      "id": "61",
+      "aircraft_id": "1",
+      "name": "Electrical power"
+    },
+    {
+      "id": "71",
+      "aircraft_id": "1",
+      "name": "Equipment and furnishings"
+    },
+    {
+      "id": "81",
+      "aircraft_id": "1",
+      "name": "Fire protection"
+    },
+    {
+      "id": "91",
+      "aircraft_id": "1",
+      "name": "Flight controls"
+    },
+    {
+      "id": "101",
+      "aircraft_id": "1",
+      "name": "Hydraulic power"
+    },
+    {
+      "id": "111",
+      "aircraft_id": "1",
+      "name": "Ice and rain protection"
+    },
+    {
+      "id": "121",
+      "aircraft_id": "1",
+      "name": "Indicating and recording systems"
+    },
+    {
+      "id": "131",
+      "aircraft_id": "1",
+      "name": "Landing gear"
+    },
+    {
+      "id": "141",
+      "aircraft_id": "1",
+      "name": "Navigation"
+    },
+    {
+      "id": "151",
+      "aircraft_id": "1",
+      "name": "Oxygen"
+    },
+    {
+      "id": "161",
+      "aircraft_id": "1",
+      "name": "Doors"
+    },
+    {
+      "id": "171",
+      "aircraft_id": "1",
+      "name": "Power plant"
+    },
+    {
+      "id": "408",
+      "aircraft_id": "1",
+      "name": "Aircraft general"
+    },
+    {
+      "id": "410",
+      "aircraft_id": "1",
+      "name": "Operational procedures"
+    },
+    {
+      "id": "411",
+      "aircraft_id": "1",
+      "name": "Performance"
+    },
+    {
+      "id": "413",
+      "aircraft_id": null,
+      "name": "MCAR 18"
+    },
+    {
+      "id": "414",
+      "aircraft_id": null,
+      "name": "MCAR 1"
+    },
+    {
+      "id": "415",
+      "aircraft_id": null,
+      "name": "MCAR-Aircrew"
+    },
+    {
+      "id": "416",
+      "aircraft_id": null,
+      "name": "MCAR-CAT"
+    },
+    {
+      "id": "417",
+      "aircraft_id": null,
+      "name": "MCAR 12"
+    },
+    {
+      "id": "418",
+      "aircraft_id": null,
+      "name": "MCAR-ORO"
+    },
+    {
+      "id": "419",
+      "aircraft_id": null,
+      "name": "MCAR 47"
+    },
+    {
+      "id": "420",
+      "aircraft_id": null,
+      "name": "MCAR 2"
+    },
+    {
+      "id": "421",
+      "aircraft_id": null,
+      "name": "MCAR-Air Operations"
+    },
+    {
+      "id": "422",
+      "aircraft_id": null,
+      "name": "MCAR 11"
+    }
+  ],
+  "subject_subtopics": [
+    {
+      "id": "1",
+      "subject_id": "61",
+      "name": "DC generation"
+    },
+    {
+      "id": "2",
+      "subject_id": "61",
+      "name": "External power"
+    },
+    {
+      "id": "3",
+      "subject_id": "61",
+      "name": "Load protection"
+    },
+    {
+      "id": "4",
+      "subject_id": "61",
+      "name": "Service and ground handling"
+    },
+    {
+      "id": "10",
+      "subject_id": "11",
+      "name": "Alternate modes"
+    },
+    {
+      "id": "11",
+      "subject_id": "11",
+      "name": "Automatic control"
+    },
+    {
+      "id": "12",
+      "subject_id": "11",
+      "name": "Pressure protection"
+    },
+    {
+      "id": "13",
+      "subject_id": "21",
+      "name": "Altitude modes"
+    },
+    {
+      "id": "14",
+      "subject_id": "21",
+      "name": "Go-around"
+    },
+    {
+      "id": "15",
+      "subject_id": "31",
+      "name": "Fuel system alerts"
+    },
+    {
+      "id": "16",
+      "subject_id": "41",
+      "name": "Airframe locations"
+    },
+    {
+      "id": "17",
+      "subject_id": "51",
+      "name": "Audio and cabin communications"
+    },
+    {
+      "id": "18",
+      "subject_id": "51",
+      "name": "Emergency communications"
+    },
+    {
+      "id": "19",
+      "subject_id": "51",
+      "name": "Radio systems"
+    },
+    {
+      "id": "24",
+      "subject_id": "71",
+      "name": "Cabin equipment"
+    },
+    {
+      "id": "25",
+      "subject_id": "71",
+      "name": "Emergency equipment"
+    },
+    {
+      "id": "26",
+      "subject_id": "71",
+      "name": "Flight deck access"
+    },
+    {
+      "id": "27",
+      "subject_id": "81",
+      "name": "Engine fire protection"
+    },
+    {
+      "id": "28",
+      "subject_id": "81",
+      "name": "Smoke and fire monitoring"
+    },
+    {
+      "id": "29",
+      "subject_id": "91",
+      "name": "Automatic control and trim"
+    },
+    {
+      "id": "30",
+      "subject_id": "91",
+      "name": "High lift and spoilers"
+    },
+    {
+      "id": "31",
+      "subject_id": "91",
+      "name": "Primary flight controls"
+    },
+    {
+      "id": "32",
+      "subject_id": "101",
+      "name": "Hydraulic consumers"
+    },
+    {
+      "id": "33",
+      "subject_id": "101",
+      "name": "Hydraulic generation and indication"
+    },
+    {
+      "id": "34",
+      "subject_id": "101",
+      "name": "Hydraulic warnings"
+    },
+    {
+      "id": "35",
+      "subject_id": "111",
+      "name": "Air-data protection"
+    },
+    {
+      "id": "36",
+      "subject_id": "111",
+      "name": "Propeller anti-icing"
+    },
+    {
+      "id": "37",
+      "subject_id": "111",
+      "name": "Window heating"
+    },
+    {
+      "id": "38",
+      "subject_id": "121",
+      "name": "Electronic checklists"
+    },
+    {
+      "id": "39",
+      "subject_id": "121",
+      "name": "Flight warning system"
+    },
+    {
+      "id": "40",
+      "subject_id": "131",
+      "name": "Gear operation and indication"
+    },
+    {
+      "id": "41",
+      "subject_id": "131",
+      "name": "Ground control"
+    },
+    {
+      "id": "42",
+      "subject_id": "141",
+      "name": "Navigation display"
+    },
+    {
+      "id": "43",
+      "subject_id": "141",
+      "name": "Weather radar"
+    },
+    {
+      "id": "44",
+      "subject_id": "151",
+      "name": "Flight crew oxygen"
+    },
+    {
+      "id": "45",
+      "subject_id": "151",
+      "name": "Passenger oxygen"
+    },
+    {
+      "id": "46",
+      "subject_id": "161",
+      "name": "Cargo door"
+    },
+    {
+      "id": "47",
+      "subject_id": "161",
+      "name": "Door alerts"
+    },
+    {
+      "id": "48",
+      "subject_id": "161",
+      "name": "Entry and exit doors"
+    },
+    {
+      "id": "49",
+      "subject_id": "171",
+      "name": "Engine indications"
+    },
+    {
+      "id": "50",
+      "subject_id": "171",
+      "name": "Power levers"
+    },
+    {
+      "id": "69",
+      "subject_id": "171",
+      "name": "Custom"
+    },
+    {
+      "id": "78",
+      "subject_id": "11",
+      "name": "Outflow valves"
+    },
+    {
+      "id": "79",
+      "subject_id": "11",
+      "name": "Manual control"
+    },
+    {
+      "id": "80",
+      "subject_id": "11",
+      "name": "Ditching"
+    },
+    {
+      "id": "81",
+      "subject_id": "408",
+      "name": "Airframe locations"
+    },
+    {
+      "id": "83",
+      "subject_id": "61",
+      "name": "Bus distribution"
+    },
+    {
+      "id": "84",
+      "subject_id": "61",
+      "name": "Ground handling"
+    },
+    {
+      "id": "85",
+      "subject_id": "408",
+      "name": "Aircraft weights"
+    },
+    {
+      "id": "86",
+      "subject_id": "408",
+      "name": "Aircraft dimensions"
+    },
+    {
+      "id": "87",
+      "subject_id": "408",
+      "name": "Operating limitations"
+    },
+    {
+      "id": "88",
+      "subject_id": "131",
+      "name": "Tail bumper"
+    },
+    {
+      "id": "89",
+      "subject_id": "408",
+      "name": "Ground manoeuvring"
+    },
+    {
+      "id": "91",
+      "subject_id": "91",
+      "name": "Custom"
+    },
+    {
+      "id": "92",
+      "subject_id": "61",
+      "name": "Custom"
+    },
+    {
+      "id": "93",
+      "subject_id": "151",
+      "name": "Custom"
+    },
+    {
+      "id": "94",
+      "subject_id": "81",
+      "name": "Custom"
+    },
+    {
+      "id": "95",
+      "subject_id": "21",
+      "name": "Custom"
+    },
+    {
+      "id": "96",
+      "subject_id": "408",
+      "name": "Custom"
+    },
+    {
+      "id": "97",
+      "subject_id": "31",
+      "name": "Custom"
+    },
+    {
+      "id": "98",
+      "subject_id": "111",
+      "name": "Custom"
+    },
+    {
+      "id": "100",
+      "subject_id": "101",
+      "name": "Custom"
+    },
+    {
+      "id": "101",
+      "subject_id": "131",
+      "name": "Custom"
+    },
+    {
+      "id": "102",
+      "subject_id": "121",
+      "name": "Custom"
+    },
+    {
+      "id": "103",
+      "subject_id": "141",
+      "name": "Custom"
+    },
+    {
+      "id": "104",
+      "subject_id": "51",
+      "name": "Custom"
+    },
+    {
+      "id": "105",
+      "subject_id": "61",
+      "name": "Batteries"
+    },
+    {
+      "id": "106",
+      "subject_id": "111",
+      "name": "Ice detection"
+    },
+    {
+      "id": "107",
+      "subject_id": "11",
+      "name": "Custom"
+    },
+    {
+      "id": "108",
+      "subject_id": "161",
+      "name": "Custom"
+    },
+    {
+      "id": "109",
+      "subject_id": "71",
+      "name": "Custom"
+    },
+    {
+      "id": "110",
+      "subject_id": "171",
+      "name": "Engine operation"
+    },
+    {
+      "id": "111",
+      "subject_id": "171",
+      "name": "Propeller systems"
+    },
+    {
+      "id": "112",
+      "subject_id": "408",
+      "name": "Ground safety"
+    },
+    {
+      "id": "114",
+      "subject_id": "1",
+      "name": "Pack operation"
+    },
+    {
+      "id": "115",
+      "subject_id": "1",
+      "name": "Ventilation"
+    },
+    {
+      "id": "116",
+      "subject_id": "1",
+      "name": "Bleed air"
+    },
+    {
+      "id": "117",
+      "subject_id": "1",
+      "name": "Temperature control"
+    },
+    {
+      "id": "118",
+      "subject_id": "1",
+      "name": "Custom"
+    },
+    {
+      "id": "119",
+      "subject_id": "410",
+      "name": "Custom"
+    },
+    {
+      "id": "120",
+      "subject_id": "411",
+      "name": "Custom"
+    }
+  ],
+  "knowledge_concepts": [
+    {
+      "id": "1",
+      "subtopic_id": "1",
+      "name": "Normal DC BUS 1 supply"
+    },
+    {
+      "id": "2",
+      "subtopic_id": "1",
+      "name": "Normal DC BUS 2 supply"
+    },
+    {
+      "id": "3",
+      "subtopic_id": "2",
+      "name": "External electrical power source"
+    },
+    {
+      "id": "4",
+      "subtopic_id": "3",
+      "name": "BPCU utility bus load shedding"
+    },
+    {
+      "id": "5",
+      "subtopic_id": "4",
+      "name": "DC service bus availability"
+    },
+    {
+      "id": "6",
+      "subtopic_id": "4",
+      "name": "Ground handling bus loads"
+    },
+    {
+      "id": "19",
+      "subtopic_id": "10",
+      "name": "Dump function"
+    },
+    {
+      "id": "20",
+      "subtopic_id": "10",
+      "name": "Manual pressure control and ditching"
+    },
+    {
+      "id": "21",
+      "subtopic_id": "11",
+      "name": "Panel control and testing"
+    },
+    {
+      "id": "22",
+      "subtopic_id": "11",
+      "name": "Pressure-control components and inputs"
+    },
+    {
+      "id": "23",
+      "subtopic_id": "12",
+      "name": "Differential pressure limits"
+    },
+    {
+      "id": "24",
+      "subtopic_id": "13",
+      "name": "Altitude hold and capture"
+    },
+    {
+      "id": "25",
+      "subtopic_id": "14",
+      "name": "Flight director mode changes"
+    },
+    {
+      "id": "26",
+      "subtopic_id": "14",
+      "name": "FMS missed-approach activation"
+    },
+    {
+      "id": "27",
+      "subtopic_id": "14",
+      "name": "Go-around controls and autopilot disengagement"
+    },
+    {
+      "id": "28",
+      "subtopic_id": "15",
+      "name": "FMS and FCU fuel mismatch"
+    },
+    {
+      "id": "29",
+      "subtopic_id": "15",
+      "name": "Jet-pump pressure alert"
+    },
+    {
+      "id": "30",
+      "subtopic_id": "15",
+      "name": "Tank imbalance alert"
+    },
+    {
+      "id": "31",
+      "subtopic_id": "16",
+      "name": "Antenna location drawing"
+    },
+    {
+      "id": "32",
+      "subtopic_id": "16",
+      "name": "External-air inlet locations"
+    },
+    {
+      "id": "33",
+      "subtopic_id": "16",
+      "name": "Static discharger locations and purpose"
+    },
+    {
+      "id": "34",
+      "subtopic_id": "17",
+      "name": "Audio selection controls"
+    },
+    {
+      "id": "35",
+      "subtopic_id": "17",
+      "name": "Passenger address and interphone"
+    },
+    {
+      "id": "36",
+      "subtopic_id": "18",
+      "name": "Emergency locator transmitter"
+    },
+    {
+      "id": "37",
+      "subtopic_id": "19",
+      "name": "Long-range and optional radio installations"
+    },
+    {
+      "id": "38",
+      "subtopic_id": "19",
+      "name": "VHF radio and installations"
+    },
+    {
+      "id": "39",
+      "subtopic_id": "24",
+      "name": "Cabin furnishings and attendant panel"
+    },
+    {
+      "id": "40",
+      "subtopic_id": "25",
+      "name": "Aircraft flashlight"
+    },
+    {
+      "id": "41",
+      "subtopic_id": "26",
+      "name": "Cockpit door protection"
+    },
+    {
+      "id": "42",
+      "subtopic_id": "26",
+      "name": "Door-call purpose and participants"
+    },
+    {
+      "id": "43",
+      "subtopic_id": "27",
+      "name": "Engine fire detection and extinguishing"
+    },
+    {
+      "id": "44",
+      "subtopic_id": "27",
+      "name": "Engine fire panel and squib indication"
+    },
+    {
+      "id": "45",
+      "subtopic_id": "28",
+      "name": "Cargo smoke detection"
+    },
+    {
+      "id": "46",
+      "subtopic_id": "28",
+      "name": "Fire protection scope and warnings"
+    },
+    {
+      "id": "47",
+      "subtopic_id": "29",
+      "name": "Trim purpose and mistrim indication"
+    },
+    {
+      "id": "48",
+      "subtopic_id": "29",
+      "name": "Yaw damper and yaw autotrim"
+    },
+    {
+      "id": "49",
+      "subtopic_id": "30",
+      "name": "Flap and spoiler functions"
+    },
+    {
+      "id": "50",
+      "subtopic_id": "31",
+      "name": "Primary control surfaces and axes"
+    },
+    {
+      "id": "51",
+      "subtopic_id": "32",
+      "name": "Flight and ground control consumers"
+    },
+    {
+      "id": "52",
+      "subtopic_id": "32",
+      "name": "Normal and emergency braking supply"
+    },
+    {
+      "id": "53",
+      "subtopic_id": "33",
+      "name": "Hydraulic pump function"
+    },
+    {
+      "id": "54",
+      "subtopic_id": "33",
+      "name": "Pressure display systems and units"
+    },
+    {
+      "id": "55",
+      "subtopic_id": "34",
+      "name": "Overheat and low-level indications"
+    },
+    {
+      "id": "56",
+      "subtopic_id": "35",
+      "name": "Air-data sensor heating"
+    },
+    {
+      "id": "57",
+      "subtopic_id": "36",
+      "name": "Propeller heating cycle and function"
+    },
+    {
+      "id": "58",
+      "subtopic_id": "37",
+      "name": "Window heating function"
+    },
+    {
+      "id": "59",
+      "subtopic_id": "37",
+      "name": "Windshield-heat test and indications"
+    },
+    {
+      "id": "60",
+      "subtopic_id": "38",
+      "name": "Checklist color conventions"
+    },
+    {
+      "id": "61",
+      "subtopic_id": "39",
+      "name": "FWS terminology"
+    },
+    {
+      "id": "62",
+      "subtopic_id": "39",
+      "name": "Takeoff alert inhibition logic"
+    },
+    {
+      "id": "63",
+      "subtopic_id": "40",
+      "name": "Downlock indication"
+    },
+    {
+      "id": "64",
+      "subtopic_id": "40",
+      "name": "Effect of gear retraction"
+    },
+    {
+      "id": "65",
+      "subtopic_id": "40",
+      "name": "Gear actuation and selector"
+    },
+    {
+      "id": "66",
+      "subtopic_id": "41",
+      "name": "Braking, antiskid and parking brake"
+    },
+    {
+      "id": "67",
+      "subtopic_id": "41",
+      "name": "Nose-wheel steering"
+    },
+    {
+      "id": "68",
+      "subtopic_id": "42",
+      "name": "Invalid position indication"
+    },
+    {
+      "id": "69",
+      "subtopic_id": "43",
+      "name": "Radar operating modes"
+    },
+    {
+      "id": "70",
+      "subtopic_id": "43",
+      "name": "Weather return intensity colors"
+    },
+    {
+      "id": "71",
+      "subtopic_id": "44",
+      "name": "Flight crew mask and purpose"
+    },
+    {
+      "id": "72",
+      "subtopic_id": "45",
+      "name": "Passenger mask stowage and purpose"
+    },
+    {
+      "id": "73",
+      "subtopic_id": "45",
+      "name": "Passenger supply control and indication"
+    },
+    {
+      "id": "74",
+      "subtopic_id": "46",
+      "name": "Cargo door construction"
+    },
+    {
+      "id": "75",
+      "subtopic_id": "46",
+      "name": "Cargo door electrical operation and controls"
+    },
+    {
+      "id": "76",
+      "subtopic_id": "47",
+      "name": "Unlocked door in-flight warning"
+    },
+    {
+      "id": "77",
+      "subtopic_id": "48",
+      "name": "Entry door function"
+    },
+    {
+      "id": "78",
+      "subtopic_id": "49",
+      "name": "ITT indications and validity"
+    },
+    {
+      "id": "79",
+      "subtopic_id": "49",
+      "name": "Propeller low-pitch indication"
+    },
+    {
+      "id": "80",
+      "subtopic_id": "50",
+      "name": "Go-around pushbutton location"
+    },
+    {
+      "id": "81",
+      "subtopic_id": "50",
+      "name": "Takeoff and reverse lever functions"
+    },
+    {
+      "id": "92",
+      "subtopic_id": "69",
+      "name": "Custom"
+    },
+    {
+      "id": "106",
+      "subtopic_id": "78",
+      "name": "Valve types and control"
+    },
+    {
+      "id": "107",
+      "subtopic_id": "11",
+      "name": "Digital controller"
+    },
+    {
+      "id": "108",
+      "subtopic_id": "12",
+      "name": "Relief limits"
+    },
+    {
+      "id": "109",
+      "subtopic_id": "11",
+      "name": "Dump availability"
+    },
+    {
+      "id": "110",
+      "subtopic_id": "79",
+      "name": "Manual rate range"
+    },
+    {
+      "id": "111",
+      "subtopic_id": "80",
+      "name": "Mode availability"
+    },
+    {
+      "id": "112",
+      "subtopic_id": "11",
+      "name": "Descent rate"
+    },
+    {
+      "id": "113",
+      "subtopic_id": "12",
+      "name": "Ambient pressure sensor"
+    },
+    {
+      "id": "114",
+      "subtopic_id": "11",
+      "name": "System test"
+    },
+    {
+      "id": "115",
+      "subtopic_id": "81",
+      "name": "Wing static dischargers"
+    },
+    {
+      "id": "116",
+      "subtopic_id": "81",
+      "name": "Elevator static dischargers"
+    },
+    {
+      "id": "117",
+      "subtopic_id": "81",
+      "name": "Vertical stabilizer static dischargers"
+    },
+    {
+      "id": "118",
+      "subtopic_id": "81",
+      "name": "Tail cone static dischargers"
+    },
+    {
+      "id": "119",
+      "subtopic_id": "81",
+      "name": "GNSS antenna"
+    },
+    {
+      "id": "120",
+      "subtopic_id": "81",
+      "name": "ELT antenna"
+    },
+    {
+      "id": "121",
+      "subtopic_id": "81",
+      "name": "Weather radar antenna"
+    },
+    {
+      "id": "122",
+      "subtopic_id": "81",
+      "name": "GPS antennas"
+    },
+    {
+      "id": "124",
+      "subtopic_id": "81",
+      "name": "Static discharger locations and purpose"
+    },
+    {
+      "id": "125",
+      "subtopic_id": "81",
+      "name": "VHF installations"
+    },
+    {
+      "id": "126",
+      "subtopic_id": "83",
+      "name": "DC service bus external supply"
+    },
+    {
+      "id": "127",
+      "subtopic_id": "83",
+      "name": "DC service bus battery-off supply"
+    },
+    {
+      "id": "128",
+      "subtopic_id": "84",
+      "name": "Ground handling bus purpose"
+    },
+    {
+      "id": "129",
+      "subtopic_id": "84",
+      "name": "Ground handling bus in flight"
+    },
+    {
+      "id": "130",
+      "subtopic_id": "83",
+      "name": "Utility bus load shedding"
+    },
+    {
+      "id": "131",
+      "subtopic_id": "83",
+      "name": "DC service bus purpose"
+    },
+    {
+      "id": "132",
+      "subtopic_id": "2",
+      "name": "External power terminology"
+    },
+    {
+      "id": "133",
+      "subtopic_id": "85",
+      "name": "MZFW"
+    },
+    {
+      "id": "134",
+      "subtopic_id": "85",
+      "name": "MLW"
+    },
+    {
+      "id": "135",
+      "subtopic_id": "86",
+      "name": "Propeller diameter"
+    },
+    {
+      "id": "136",
+      "subtopic_id": "87",
+      "name": "Runway width"
+    },
+    {
+      "id": "137",
+      "subtopic_id": "87",
+      "name": "Tailwind limit"
+    },
+    {
+      "id": "138",
+      "subtopic_id": "85",
+      "name": "MTOW"
+    },
+    {
+      "id": "139",
+      "subtopic_id": "88",
+      "name": "Skid shoe inspection"
+    },
+    {
+      "id": "140",
+      "subtopic_id": "86",
+      "name": "Wingspan"
+    },
+    {
+      "id": "141",
+      "subtopic_id": "89",
+      "name": "Turning pavement width"
+    },
+    {
+      "id": "144",
+      "subtopic_id": "78",
+      "name": "Dump operation"
+    },
+    {
+      "id": "145",
+      "subtopic_id": "11",
+      "name": "Manual knob position"
+    },
+    {
+      "id": "146",
+      "subtopic_id": "91",
+      "name": "Custom"
+    },
+    {
+      "id": "148",
+      "subtopic_id": "92",
+      "name": "Custom"
+    },
+    {
+      "id": "149",
+      "subtopic_id": "80",
+      "name": "Ditch alert"
+    },
+    {
+      "id": "150",
+      "subtopic_id": "93",
+      "name": "Custom"
+    },
+    {
+      "id": "151",
+      "subtopic_id": "94",
+      "name": "Custom"
+    },
+    {
+      "id": "152",
+      "subtopic_id": "95",
+      "name": "Custom"
+    },
+    {
+      "id": "153",
+      "subtopic_id": "96",
+      "name": "Custom"
+    },
+    {
+      "id": "154",
+      "subtopic_id": "97",
+      "name": "Custom"
+    },
+    {
+      "id": "155",
+      "subtopic_id": "98",
+      "name": "Custom"
+    },
+    {
+      "id": "157",
+      "subtopic_id": "100",
+      "name": "Custom"
+    },
+    {
+      "id": "158",
+      "subtopic_id": "101",
+      "name": "Custom"
+    },
+    {
+      "id": "159",
+      "subtopic_id": "102",
+      "name": "Custom"
+    },
+    {
+      "id": "160",
+      "subtopic_id": "103",
+      "name": "Custom"
+    },
+    {
+      "id": "161",
+      "subtopic_id": "104",
+      "name": "Custom"
+    },
+    {
+      "id": "163",
+      "subtopic_id": "105",
+      "name": "Battery capacities"
+    },
+    {
+      "id": "164",
+      "subtopic_id": "106",
+      "name": "AIRFRAME flashing indication"
+    },
+    {
+      "id": "165",
+      "subtopic_id": "107",
+      "name": "Custom"
+    },
+    {
+      "id": "166",
+      "subtopic_id": "12",
+      "name": "Excess cabin altitude warning"
+    },
+    {
+      "id": "167",
+      "subtopic_id": "11",
+      "name": "Landing elevation"
+    },
+    {
+      "id": "169",
+      "subtopic_id": "108",
+      "name": "Custom"
+    },
+    {
+      "id": "170",
+      "subtopic_id": "109",
+      "name": "Custom"
+    },
+    {
+      "id": "171",
+      "subtopic_id": "12",
+      "name": "Cabin indications"
+    },
+    {
+      "id": "173",
+      "subtopic_id": "85",
+      "name": "MRW"
+    },
+    {
+      "id": "174",
+      "subtopic_id": "110",
+      "name": "Engine models and ratings"
+    },
+    {
+      "id": "175",
+      "subtopic_id": "111",
+      "name": "Propeller model"
+    },
+    {
+      "id": "176",
+      "subtopic_id": "86",
+      "name": "Length and wingspan"
+    },
+    {
+      "id": "177",
+      "subtopic_id": "86",
+      "name": "Wheel track and wheelbase"
+    },
+    {
+      "id": "178",
+      "subtopic_id": "89",
+      "name": "Turning angle"
+    },
+    {
+      "id": "179",
+      "subtopic_id": "112",
+      "name": "Tail prop"
+    },
+    {
+      "id": "180",
+      "subtopic_id": "88",
+      "name": "Skid shoe indicator"
+    },
+    {
+      "id": "181",
+      "subtopic_id": "78",
+      "name": "Pneumatic slaving"
+    },
+    {
+      "id": "183",
+      "subtopic_id": "114",
+      "name": "Pack supply and distribution"
+    },
+    {
+      "id": "184",
+      "subtopic_id": "114",
+      "name": "Pack valve, flow and protection"
+    },
+    {
+      "id": "185",
+      "subtopic_id": "115",
+      "name": "Cabin recirculation"
+    },
+    {
+      "id": "186",
+      "subtopic_id": "115",
+      "name": "Extract fan smoke protection"
+    },
+    {
+      "id": "187",
+      "subtopic_id": "115",
+      "name": "Smoke ventilation and isolation"
+    },
+    {
+      "id": "188",
+      "subtopic_id": "116",
+      "name": "External air inlets"
+    },
+    {
+      "id": "189",
+      "subtopic_id": "117",
+      "name": "Duct overheat protection"
+    },
+    {
+      "id": "190",
+      "subtopic_id": "114",
+      "name": "Pack valve fault conditions"
+    },
+    {
+      "id": "191",
+      "subtopic_id": "114",
+      "name": "Ground cooling turbo fan"
+    },
+    {
+      "id": "192",
+      "subtopic_id": "118",
+      "name": "Custom"
+    },
+    {
+      "id": "193",
+      "subtopic_id": "119",
+      "name": "Custom"
+    },
+    {
+      "id": "194",
+      "subtopic_id": "115",
+      "name": "Extract fan operation during engine start"
+    },
+    {
+      "id": "195",
+      "subtopic_id": "120",
+      "name": "Custom"
+    },
+    {
+      "id": "196",
+      "subtopic_id": "114",
+      "name": "Pack valve functions"
+    },
+    {
+      "id": "197",
+      "subtopic_id": "114",
+      "name": "Normal and high flow"
+    }
+  ]
+}
