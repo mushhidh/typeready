@@ -7,6 +7,8 @@ export default function SystemIllustration({ system }: { system: string }) {
   const kind = /power plant|propeller|engine/i.test(system) ? 'propeller'
     : /electric/i.test(system) ? 'circuit'
       : /hydraulic/i.test(system) ? 'hydraulic'
+        : /air condition|ventilation|pressuri/i.test(system) ? 'airflow'
+        : /flight control|auto flight/i.test(system) ? 'controls'
         : /navigation|radar/i.test(system) ? 'radar'
           : /instrument|indicat|avionic/i.test(system) ? 'horizon'
             : /landing gear|brake/i.test(system) ? 'gear' : 'technical';
@@ -24,7 +26,22 @@ export default function SystemIllustration({ system }: { system: string }) {
         <circle cx="110" cy="110" r="67" opacity=".3" />
         {markings.map((angle) => <path key={angle} d={angle % 90 ? 'M110 13v5' : 'M110 4v18'} transform={'rotate(' + angle + ' 110 110)'} />)}
       </g>
+      <circle className="hero-ring-light" cx="110" cy="110" r="76" pathLength="100" fill="none" strokeDasharray="11 39" />
       <g className="hero-diagram" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        {kind === 'airflow' && <>
+          <defs><linearGradient id="hero-fan-blade" x2="1" y2="1"><stop stopColor="#e1fcff" /><stop offset="1" stopColor="#138597" /></linearGradient></defs>
+          <path className="hero-current" d="M63 91a51 51 0 0 1 80-23m14 62a51 51 0 0 1-80 22" />
+          <g className="hero-rotor">
+            {[0, 90, 180, 270].map((angle) => <path key={angle}
+              fill="url(#hero-fan-blade)" d="M104 108C85 93 92 70 113 73c15 2-11 15 3 32Z"
+              transform={`rotate(${angle} 110 110)`} />)}
+            <circle className="hero-hub" cx="110" cy="110" r="8" />
+          </g>
+        </>}
+        {kind === 'controls' && <>
+          <path d="M110 52 121 97 169 121v13l-49-12-3 26 15 12v6l-22-5-22 5v-6l15-12-3-26-49 12v-13l48-24Z" />
+          <path className="hero-control-surface" d="m51 134 46-11v9l-46 11Zm118 0-46-11v9l46 11Z" />
+        </>}
         {kind === 'propeller' && <>
           <g className="hero-rotor">
             {blades.map((angle) => <path className="hero-propeller-blade" key={angle}
@@ -44,6 +61,7 @@ export default function SystemIllustration({ system }: { system: string }) {
           <g transform="rotate(-28 110 110)">
             <circle cx="44" cy="110" r="9" /><path d="M54 110h14m17-19V76H64m51 15V76h17" />
             <rect x="68" y="91" width="61" height="38" rx="5" />
+            <path className="hero-current" d="M64 76h21v14m30 0V76h17" />
             <g className="hero-actuator"><path d="M104 102v16m0-8h56" /><circle cx="169" cy="110" r="9" /></g>
             <path d="M80 121h12m-12-22h12" opacity=".5" />
           </g>
