@@ -322,6 +322,22 @@ body:has(.dashboard) { background: var(--theme-page); }
   }
   .mobile-nav a { display: grid; place-items: center; align-content: center; gap: 4px; min-height: 46px; min-width: 0; text-decoration: none; color: var(--theme-muted); font-size: .68rem; font-weight: 600; }
   .mobile-nav a[aria-current="page"] { color: var(--theme-teal); font-weight: 750; }
+  .mobile-nav::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+    width: 10%;
+    height: 3px;
+    border-radius: 4px;
+    background: var(--theme-teal);
+    pointer-events: none;
+    transform: translateX(calc(50% + var(--active-tab) * 200%));
+    transition: transform 260ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-nav::after { transition: none; }
+  }
 }
 .exam-scores { list-style: none; padding: 0; }
 .exam-scores li { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 10px; }
