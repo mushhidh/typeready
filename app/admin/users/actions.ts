@@ -1,17 +1,20 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { createHash, randomBytes } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { parseId } from '../../../lib/atr';
 import { database } from '../../../lib/database';
 import { signedInLearner } from '../../../lib/study-learner';
 
-export async function manageUser(_: string, form: FormData) {
+type UserActionState = { message?: string; code?: string };
+
+export async function manageUser(_: UserActionState, form: FormData): Promise<UserActionState> {
   const actor = await signedInLearner();
   if (!actor?.is_admin) notFound();
   const id = parseId(form.get('user'));
   const action = form.get('action');
-  if (!id || id === actor.id) return 'Choose another registered user.';
+  if (!id || id === actor.id) return { message: 'Choose another registered user.' };
   const result = await database().$transaction(async tx => {
     // Lock both accounts in a stable order so two admins cannot disable each other simultaneously.
     const accounts = await tx.$queryRaw<{ id: bigint; is_admin: boolean; is_suspended: boolean }[]>`
@@ -21,6 +24,13 @@ export async function manageUser(_: string, form: FormData) {
     const admin = accounts.find(row => row.id === actor.id);
     const target = accounts.find(row => row.id === id);
     if (!admin?.is_admin || admin.is_suspended || !target) return 'Account unavailable. Refresh the page.';
+    if (action === 'reset-code') {
+      if (target.is_suspended) return 'Restore access before generating a reset code.';
+      const code = randomBytes(24).toString('hex');
+      const recovery_hash = createHash('sha256').update(code).digest('hex');
+      await tx.learners.update({ where: { id }, data: { recovery_hash } });
+      return { code };
+    }
     let message: string;
     if (action === 'logout') {
       message = 'All sessions signed out.';
@@ -41,5 +51,5 @@ export async function manageUser(_: string, form: FormData) {
     return message;
   });
   revalidatePath('/admin/users');
-  return result;
+  return typeof result === 'string' ? { message: result } : result;
 }
